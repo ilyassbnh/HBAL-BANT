@@ -404,9 +404,11 @@ test("12. Stress test: 10,000 random legal turns maintain card conservation & co
     if (state.phase === "GAME_OVER") {
       matchesCompleted++;
       state = createInitialGameState({ seed: Math.floor(rng() * 1e9) });
+      continue;
     } else if (state.phase === "DEAL_SUMMARY") {
       dealsCompleted++;
       startNewDeal(state);
+      continue;
     }
 
     const p = state.players[state.currentSeat];
@@ -466,6 +468,26 @@ test("14. First ever round of match (Deal 1, Round 1): Ronda & Tringa do NOT cou
     assert.equal(s.roundIndex, 0);
     assert.equal(s.roundBonuses.length, 0, `Seed ${seed} should have 0 bonuses on Deal 1 Round 1`);
   }
+});
+
+test("15. Tringa pays immediately on deal (no waiting until round end) and does not double-pay", () => {
+  // Find a seed where Round 2 of Deal 1 deals a Tringa
+  let tested = false;
+  for (let seed = 1; seed <= 400 && !tested; seed++) {
+    const s = createInitialGameState({ seed });
+    // Play through Round 1 (16 cards)
+    for (let i = 0; i < 16 && s.phase === "PLAYING"; i++) {
+      playCard(s, s.currentSeat, s.players[s.currentSeat].hand[0].id);
+    }
+    const hasTringa = s.roundBonuses.some((b) => b.type === "TRINGA");
+    if (hasTringa) {
+      assert.equal(s.roundBonusesResolved, true, "Tringa should be resolved immediately when dealt");
+      const ptsAfterDeal = totalPoints(s.teams[0]) + totalPoints(s.teams[1]);
+      assert.ok(ptsAfterDeal >= 5, "Tringa (+1 7bel = 5 pts) must already be paid on deal");
+      tested = true;
+    }
+  }
+  assert.equal(tested, true, "Expected to find a seed with a Tringa in Round 2");
 });
 
 console.log(`\n${passed} tests passed.\n`);

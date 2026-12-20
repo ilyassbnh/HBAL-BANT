@@ -275,6 +275,7 @@ export function createInitialGameState({
     chain: null,
     // Pending bonuses for the current round
     roundBonuses: [], // [{ seat, team, ...bonus }]
+    roundBonusesResolved: false,
     tiedRondaStealTeam: null, // set if a team Derba-hits the opponent's tied Ronda rank during the round
     tiedRondaRank: null,
     lastEvent: null,
@@ -372,6 +373,7 @@ function dealRound(state) {
 
   state.currentSeat = (state.dealerSeat + 1) % 4;
   state.roundBonuses = [];
+  state.roundBonusesResolved = false;
   state.tiedRondaStealTeam = null;
   state.tiedRondaRank = null;
 
@@ -399,9 +401,12 @@ function dealRound(state) {
     }
   }
 
-  // Check if both teams have the same highest Ronda (for Derba steal tracking)
+  // If anyone has a Tringa, it's immediately obvious who wins all round bonuses — pay right away!
+  // Otherwise, wait until round end (and track tied highest Ronda for Derba steal).
   const hasTringa = state.roundBonuses.some((b) => b.type === "TRINGA");
-  if (!hasTringa) {
+  if (hasTringa) {
+    resolveRoundBonuses(state);
+  } else {
     const bestA = bestTeamBonus(state.roundBonuses, 0);
     const bestB = bestTeamBonus(state.roundBonuses, 1);
     if (bestA && bestB && compareBonuses(bestA, bestB) === 0) {
@@ -424,7 +429,8 @@ function bestTeamBonus(bonuses, teamIndex) {
 }
 
 function resolveRoundBonuses(state) {
-  if (!state.roundBonuses.length || state.winnerTeam !== null) return;
+  if (state.roundBonusesResolved || !state.roundBonuses.length || state.winnerTeam !== null) return;
+  state.roundBonusesResolved = true;
 
   const bonuses = state.roundBonuses;
   const bestA = bestTeamBonus(bonuses, 0);

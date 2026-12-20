@@ -420,4 +420,14 @@ test("13. AI player: takes Derba / 9a3a b 12 and completes 20 full AI vs AI matc
   assert.equal(matches, 20);
 });
 
+test("14. First ever round of match (Deal 1, Round 1): Ronda & Tringa do NOT count", () => {
+  // Check across 30 different seeds that Deal 1, Round 1 NEVER declares any roundBonuses
+  for (let seed = 1; seed <= 30; seed++) {
+    const s = createInitialGameState({ seed });
+    assert.equal(s.dealNumber, 1);
+    assert.equal(s.roundIndex, 0);
+    assert.equal(s.roundBonuses.length, 0, `Seed ${seed} should have 0 bonuses on Deal 1 Round 1`);
+  }
+});
+
 console.log(`\n${passed} tests passed.\n`);

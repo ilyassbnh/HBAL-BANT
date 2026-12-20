@@ -375,21 +375,27 @@ function dealRound(state) {
   state.tiedRondaStealTeam = null;
   state.tiedRondaRank = null;
 
-  // Auto-detect hand bonuses for all 4 players
-  for (let offset = 1; offset <= 4; offset++) {
-    const seat = (state.dealerSeat + offset) % 4;
-    const bonus = detectHandBonus(state.players[seat].hand, isFirstRound);
-    if (bonus) {
-      state.roundBonuses.push({
-        seat,
-        team: teamOfSeat(seat),
-        ...bonus,
-      });
-      pushHistory(
-        state,
-        `${state.players[seat].name.toUpperCase()} DECLARED ${bonus.label}`,
-        "bonus"
-      );
+  // First ever round of the match (Deal 1, Round 1): Rondas, Double Rondas & Tringas do NOT count!
+  const isFirstEverRound = state.dealNumber === 1 && state.roundIndex === 0;
+  if (isFirstEverRound) {
+    pushHistory(state, "FIRST ROUND OF MATCH — RONDA & TRINGA DO NOT COUNT", "limit");
+  } else {
+    // Auto-detect hand bonuses for all 4 players
+    for (let offset = 1; offset <= 4; offset++) {
+      const seat = (state.dealerSeat + offset) % 4;
+      const bonus = detectHandBonus(state.players[seat].hand, isFirstRound);
+      if (bonus) {
+        state.roundBonuses.push({
+          seat,
+          team: teamOfSeat(seat),
+          ...bonus,
+        });
+        pushHistory(
+          state,
+          `${state.players[seat].name.toUpperCase()} DECLARED ${bonus.label}`,
+          "bonus"
+        );
+      }
     }
   }
 

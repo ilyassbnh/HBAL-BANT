@@ -87,6 +87,15 @@ html, body {
   display: flex;
   gap: 6px;
   align-items: center;
+  flex-wrap: wrap;
+}
+
+.game-nav-tools {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding-left: 6px;
+  border-left: 1px solid rgba(228, 216, 196, 0.22);
 }
 
 .btn {
@@ -582,24 +591,26 @@ button.lobby-seat.is-ai:hover { opacity: 0.85; }
   color: var(--ink-soft);
 }
 
-.token-pieces {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
+.token-scatter {
+  position: relative;
+  width: 124px;
+  height: 54px;
 }
 
-.token-group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
-  min-height: 18px;
-  align-items: center;
+.token-scatter.is-bank-scatter {
+  width: 136px;
+  height: 66px;
 }
 
-.phys-token {
-  display: inline-flex;
-  width: 19px;
-  height: 19px;
+.phys-token.is-scattered {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+}
+
+.phys-token.phys-stick.is-scattered {
+  width: 26px;
+  height: 26px;
 }
 
 .token-empty {
@@ -1459,7 +1470,28 @@ button.lobby-seat.is-ai:hover { opacity: 0.85; }
 
 @media (max-width: 640px) {
   .topbar {
-    padding: 8px 10px;
+    padding: 6px 8px;
+    flex-wrap: wrap;
+  }
+  .game-nav-tools {
+    padding-left: 0;
+    border-left: none;
+  }
+  .token-scatter {
+    width: 104px;
+    height: 46px;
+  }
+  .token-scatter.is-bank-scatter {
+    width: 112px;
+    height: 54px;
+  }
+  .phys-token.is-scattered {
+    width: 17px;
+    height: 17px;
+  }
+  .phys-token.phys-stick.is-scattered {
+    width: 21px;
+    height: 21px;
   }
   .brand-title {
     font-size: 0.9rem;

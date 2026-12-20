@@ -20,6 +20,12 @@
       <button class="btn is-active" id="navPlayBtn">PLAY 2V2</button>
       <button class="btn" id="navCalcBtn">CALCULATOR</button>
       <button class="btn btn-ghost" id="openRulesBtn">RULES</button>
+      <span id="gameNavTools" class="game-nav-tools" style="display:none;">
+        <button class="btn btn-ghost" id="speedBtn">NORMAL</button>
+        <button class="btn btn-ghost" id="muteBtn">SFX: ON</button>
+        <button class="btn btn-ghost" id="toggleHistoryBtn">LOG</button>
+        <button class="btn btn-ghost" id="leaveGameBtn">LEAVE</button>
+      </span>
     </nav>
   </header>
 
@@ -99,16 +105,6 @@
 
   <!-- GAME TABLE VIEW -->
   <main id="gameView" class="game-view" style="display:none;">
-    <section class="game-hud">
-      <div id="hudScores" class="hud-scores"></div>
-      <div class="hud-tools">
-        <button class="btn btn-ghost" id="speedBtn">SPEED: NORMAL</button>
-        <button class="btn btn-ghost" id="muteBtn">SOUND: ON</button>
-        <button class="btn btn-ghost" id="toggleHistoryBtn">HISTORY</button>
-        <button class="btn btn-ghost" id="leaveGameBtn">LEAVE</button>
-      </div>
-    </section>
-
     <section class="table-arena">
       <div id="seatNorth" class="seat-north"></div>
       <div id="seatWest" class="seat-west"></div>

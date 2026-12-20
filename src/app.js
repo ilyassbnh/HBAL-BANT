@@ -246,9 +246,13 @@ function render() {
   gameView.style.display = appState.view === "GAME" ? "flex" : "none";
   calcView.style.display = appState.view === "CALCULATOR" ? "block" : "none";
 
-  // Top nav mode buttons
+  // Top nav mode buttons + inline game controls
   $("#navPlayBtn").classList.toggle("is-active", appState.view !== "CALCULATOR");
   $("#navCalcBtn").classList.toggle("is-active", appState.view === "CALCULATOR");
+  const gameNavTools = $("#gameNavTools");
+  if (gameNavTools) {
+    gameNavTools.style.display = appState.view === "GAME" ? "inline-flex" : "none";
+  }
 
   renderStatus();
 
@@ -344,29 +348,6 @@ function renderGameTable() {
   const myPlayer = g.players[southSeat];
   const isMyTurn = g.phase === "PLAYING" && g.currentSeat === southSeat;
 
-  // Scoreboard HUD
-  const renderTeamHud = (teamIdx) => {
-    const t = g.teams[teamIdx];
-    const isMyTeam = teamOfSeat(southSeat) === teamIdx;
-    return `
-      <div class="hud-team hud-team-${teamIdx === 0 ? "a" : "b"} ${isMyTeam ? "is-my-team" : ""}">
-        <div class="hud-team-top">
-          <span class="hud-team-name">${t.name}${isMyTeam ? " (YOU)" : ""}</span>
-          <span class="hud-makla-pill" title="Captured cards this deal">${t.capturedCount} CARDS</span>
-        </div>
-        <div class="hud-metrics">
-          <span class="hud-metric" title="Bount">${ICONS.bount}<strong>${t.bount}</strong></span>
-          <span class="hud-metric" title="7bel">${ICONS.hbel}<strong>${t.hbel}</strong></span>
-          <span class="hud-bank-dot ${t.defa3Sghir ? "is-lit" : ""}" title="Defa3 Sghir">${ICONS.sghir}</span>
-          <span class="hud-bank-dot ${t.defa3Kbir ? "is-lit" : ""}" title="Defa3 Kbir">${ICONS.kbir}</span>
-          ${t.endgameLimit ? `<span class="hud-limit-tag">LIMIT (${t.bountsToWin})</span>` : ""}
-        </div>
-      </div>
-    `;
-  };
-
-  $("#hudScores").innerHTML = `${renderTeamHud(0)}<div class="hud-vs">VS</div>${renderTeamHud(1)}`;
-
   // Center meta strip
   const dealerName = g.players[g.dealerSeat]?.name || "";
   const turnName = g.players[g.currentSeat]?.name || "";
@@ -396,21 +377,52 @@ function renderGameTable() {
   const banner = getEventBannerText(g);
   $("#eventBanner").textContent = banner;
 
-  // Helper to render physical rocks (bount) & sticks (7bel) for a team tray
-  const renderTokenPileHTML = (team, label, teamCls, trayId) => {
-    const rocks = Array.from({ length: Math.min(8, team.bount) }, () => `<span class="phys-token phys-rock">${ICONS.bount}</span>`).join("");
-    const sticks = Array.from({ length: Math.min(6, team.hbel) }, () => `<span class="phys-token phys-stick">${ICONS.hbel}</span>`).join("");
+  // Deterministic messy scatter positions so rocks & sticks look naturally tossed on the table (not lined up)
+  const SCATTER_SLOTS = [
+    { x: 14, y: 18, r: -28, s: 1.0 },
+    { x: 46, y: 10, r: 42, s: 0.94 },
+    { x: 76, y: 24, r: -14, s: 1.06 },
+    { x: 28, y: 46, r: 64, s: 0.96 },
+    { x: 60, y: 50, r: -48, s: 1.02 },
+    { x: 88, y: 12, r: 22, s: 0.92 },
+    { x: 10, y: 56, r: 35, s: 1.04 },
+    { x: 84, y: 54, r: -62, s: 0.98 },
+    { x: 38, y: 26, r: 18, s: 1.05 },
+    { x: 68, y: 34, r: -35, s: 0.95 },
+    { x: 20, y: 34, r: 52, s: 1.0 },
+    { x: 52, y: 38, r: -19, s: 1.04 },
+    { x: 78, y: 40, r: 75, s: 0.96 },
+    { x: 34, y: 60, r: -42, s: 0.98 },
+  ];
+
+  const renderMessyPieces = (rockCount, stickCount, seedOffset = 0) => {
+    const items = [];
+    // Interleave rocks and sticks naturally so they mix together organically
+    const maxN = Math.max(rockCount, stickCount);
+    for (let i = 0; i < maxN; i++) {
+      if (i < rockCount) items.push({ kind: "rock", svg: ICONS.bount });
+      if (i < stickCount) items.push({ kind: "stick", svg: ICONS.hbel });
+    }
+    if (!items.length) return `<span class="token-empty">—</span>`;
+    return items
+      .map((item, idx) => {
+        const slot = SCATTER_SLOTS[(idx + seedOffset) % SCATTER_SLOTS.length];
+        const extraRot = item.kind === "stick" ? slot.r * 1.4 : slot.r;
+        return `<span class="phys-token phys-${item.kind} is-scattered" style="left:${slot.x}%;top:${slot.y}%;transform:translate(-50%,-50%) rotate(${Math.round(extraRot)}deg) scale(${slot.s});">${item.svg}</span>`;
+      })
+      .join("");
+  };
+
+  // Helper to render physical messy pile of rocks (bount) & sticks (7bel) for a team
+  const renderTokenPileHTML = (team, label, teamCls, trayId, seedOffset) => {
     const hasBank = team.defa3Sghir > 0 || team.defa3Kbir > 0;
     return `
-      <div class="token-tray ${teamCls}" id="${trayId}">
+      <div class="token-tray ${teamCls}" id="${trayId}" title="${label}: ${team.bount} Rocks, ${team.hbel} Sticks">
         <div class="token-tray-head">
           <span class="token-tray-title">${label}</span>
-          <span class="token-tray-nums">${team.bount}R · ${team.hbel}S</span>
+          ${team.endgameLimit ? `<span class="hud-limit-tag">LIMIT (${team.bountsToWin})</span>` : ""}
         </div>
-        <div class="token-pieces">
-          <div class="token-group">${rocks || `<span class="token-empty">0 ROCKS</span>`}</div>
-          <div class="token-group">${sticks || `<span class="token-empty">0 STICKS</span>`}</div>
-        </div>
+        <div class="token-scatter">${renderMessyPieces(Math.min(8, team.bount), Math.min(6, team.hbel), seedOffset)}</div>
         ${
           hasBank
             ? `<div class="token-batches">
@@ -428,15 +440,11 @@ function renderGameTable() {
   const remRocks = Math.max(0, 8 - g.teams[0].bount - g.teams[1].bount);
   const remSticks = Math.max(0, 6 - g.teams[0].hbel - g.teams[1].hbel);
   const bankTrayHTML = `
-    <div class="token-tray is-bank" id="bankTray" title="Bank Pool: 8 Rocks & 6 Sticks">
+    <div class="token-tray is-bank" id="bankTray" title="Bank Pool: ${remRocks}/8 Rocks & ${remSticks}/6 Sticks">
       <div class="token-tray-head">
         <span class="token-tray-title">BANK</span>
-        <span class="token-tray-nums">${remRocks}/8R · ${remSticks}/6S</span>
       </div>
-      <div class="token-pieces">
-        <div class="token-group">${Array.from({ length: remRocks }, () => `<span class="phys-token phys-rock">${ICONS.bount}</span>`).join("") || `<span class="token-empty">EMPTY</span>`}</div>
-        <div class="token-group">${Array.from({ length: remSticks }, () => `<span class="phys-token phys-stick">${ICONS.hbel}</span>`).join("") || `<span class="token-empty">EMPTY</span>`}</div>
-      </div>
+      <div class="token-scatter is-bank-scatter">${renderMessyPieces(remRocks, remSticks, 3)}</div>
     </div>
   `;
 
@@ -490,7 +498,7 @@ function renderGameTable() {
     "#seatEast",
     eastSeat,
     "vertical",
-    renderTokenPileHTML(g.teams[oppTeamIdx], g.teams[oppTeamIdx].name, oppTeamIdx === 0 ? "team-a" : "team-b", "oppTokens")
+    renderTokenPileHTML(g.teams[oppTeamIdx], g.teams[oppTeamIdx].name, oppTeamIdx === 0 ? "team-a" : "team-b", "oppTokens", 5)
   );
 
   // Compute capture preview if hovering a card in hand
@@ -636,7 +644,7 @@ function renderGameTable() {
             : ""
         }
       </div>
-      ${renderTokenPileHTML(g.teams[myTeamIdx], `${g.teams[myTeamIdx].name} (YOU)`, myTeamCls, "myTokens")}
+      ${renderTokenPileHTML(g.teams[myTeamIdx], `${g.teams[myTeamIdx].name} (YOU)`, myTeamCls, "myTokens", 0)}
     </div>
   `;
 
@@ -845,14 +853,14 @@ function init() {
   // Sound toggle
   $("#muteBtn").addEventListener("click", () => {
     const muted = sound.toggleMute();
-    $("#muteBtn").textContent = muted ? "SOUND: OFF" : "SOUND: ON";
+    $("#muteBtn").textContent = muted ? "SFX: OFF" : "SFX: ON";
   });
 
   // Speed toggle
   $("#speedBtn").addEventListener("click", () => {
     appState.speed = appState.speed === "normal" ? "fast" : "normal";
     room.setSpeed(appState.speed);
-    $("#speedBtn").textContent = appState.speed === "fast" ? "SPEED: FAST" : "SPEED: NORMAL";
+    $("#speedBtn").textContent = appState.speed === "fast" ? "FAST" : "NORMAL";
   });
 
   render();

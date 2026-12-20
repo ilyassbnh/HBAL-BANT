@@ -814,22 +814,24 @@ button.lobby-seat.is-ai:hover { opacity: 0.85; }
   min-height: 124px;
 }
 
-/* ==================== REAL MOROCCAN CARTA CARDS ==================== */
+/* ==================== REAL SPANISH DECK SPRITE CARDS ==================== */
 .mcard {
-  width: 84px;
-  height: 122px;
+  width: 86px;
+  height: 129px;
   border-radius: 9px;
-  background: #fdfbf6;
-  color: var(--suit-color, #1f1a16);
-  border: 1.5px solid #c9bba4;
-  box-shadow: 0 5px 12px rgba(31, 26, 22, 0.22);
+  background-color: #fff;
+  border: 1px solid #c9bba4;
+  box-shadow: 0 5px 12px rgba(31, 26, 22, 0.24);
   position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 5px;
   user-select: none;
   overflow: hidden;
+  flex-shrink: 0;
+}
+
+.mcard-sprite {
+  background-image: url("./assets/spanish-deck.jpg");
+  background-size: 1000% 500%;
+  background-repeat: no-repeat;
 }
 
 .carta-pinta-frame {
@@ -1151,8 +1153,8 @@ button.lobby-seat.is-ai:hover { opacity: 0.85; }
 .fx-faceup-fly .mcard,
 .special-bount-wrap .mcard {
   width: 54px;
-  height: 76px;
-  padding: 3px;
+  height: 81px;
+  padding: 0;
 }
 
 .felt-faceup-card .mcard-rank,
@@ -1534,8 +1536,8 @@ button.lobby-seat.is-ai:hover { opacity: 0.85; }
   }
   .mcard {
     width: 68px;
-    height: 98px;
-    padding: 4px;
+    height: 102px;
+    padding: 0;
   }
   .mcard-rank { font-size: 0.82rem; }
   .carta-pip { width: 15px; height: 15px; }
@@ -1564,6 +1566,6 @@ button.lobby-seat.is-ai:hover { opacity: 0.85; }
   .felt-faceup-card .mcard,
   .special-bount-wrap .mcard {
     width: 46px;
-    height: 66px;
+    height: 69px;
   }
 }

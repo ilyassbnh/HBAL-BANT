@@ -173,25 +173,63 @@ test("6. Hit Chain: Card 1 drop -> Card 2 Derba (+1 bount) -> Card 3 7bel (+1 7b
   assert.equal(s.table.length, 1);
   assert.equal(s.chain.count, 1);
 
-  // Seat 2 (Team A) hits 5 -> DERBA (+1 bount) + MISSA (+1 bount because table emptied!)
+  // Seat 2 (Team A) hits 5 -> DERBA (+1 bount PENDING) + MISSA (+1 bount immediate)
   playCard(s, 2, "syouf-5");
-  assert.equal(s.teams[0].bount, 2); // 1 Derba + 1 Missa
+  assert.equal(s.teams[0].bount, 1); // Missa only while Derba is pending counter-hit
   assert.equal(s.chain.count, 2);
 
-  // Seat 3 (Team B) plays 3rd 5 -> 7BEL (+1 7bel) AND steals the hit 5s into Team B's pile!
+  // Seat 3 (Team B) plays 3rd 5 -> 7BEL (+1 7bel PENDING), CANCELS Team A's Derba bount & steals the 5s!
   playCard(s, 3, "choubada-5");
-  assert.equal(s.teams[1].hbel, 1);
+  assert.equal(s.teams[0].bount, 1); // Team A did NOT get Derba bount!
+  assert.equal(s.teams[1].hbel, 0); // 7bel pending in case of 4th 5
   assert.equal(s.teams[1].captured.length, 3);
   assert.equal(s.teams[0].captured.length, 0);
   assert.equal(s.chain.count, 3);
 
-  // Seat 0 (Team A) plays 4th 5 -> 2 7BAL (+2 7bel) AND takes all 4 hit 5s into Team A's pile!
+  // Seat 0 (Team A) plays 4th 5 -> 2 7BAL (+2 7bel immediate), CANCELS Team B's 7bel & takes all 4 5s!
   playCard(s, 0, "zrawet-5");
-  assert.equal(s.teams[0].hbel, 2);
+  assert.equal(s.teams[1].hbel, 0); // Team B lost their 7bel AND cards!
+  assert.equal(s.teams[0].hbel, 2); // Team A gets 2 7bal!
+  assert.equal(s.teams[0].bount, 1); // Only earlier Missa (Derba was cancelled)
   assert.equal(s.teams[0].captured.length, 4);
   assert.equal(s.teams[1].captured.length, 0);
-  assert.equal(s.teams[0].bount, 2); // previous 1 Derba + 1 Missa (no extra Missa on chain steal)
   assert.equal(s.chain, null);
+});
+
+test("6b. Uncountered Derba and uncountered 7bel pay out once next player plays a different rank", () => {
+  // Case A: Derba not countered -> pays +1 bount on next player's non-matching play
+  const s1 = createInitialGameState({ seed: 1, startingDealer: 0 });
+  s1.table = [];
+  s1.roundBonuses = [];
+  s1.players[1].hand = [{ id: "flous-5", suit: "flous", rank: 5 }, { id: "flous-2", suit: "flous", rank: 2 }];
+  s1.players[2].hand = [{ id: "syouf-5", suit: "syouf", rank: 5 }, { id: "syouf-3", suit: "syouf", rank: 3 }];
+  s1.players[3].hand = [{ id: "choubada-7", suit: "choubada", rank: 7 }, { id: "choubada-4", suit: "choubada", rank: 4 }];
+  s1.players[0].hand = [{ id: "zrawet-6", suit: "zrawet", rank: 6 }, { id: "zrawet-10", suit: "zrawet", rank: 10 }];
+  s1.currentSeat = 1;
+
+  playCard(s1, 1, "flous-5");
+  playCard(s1, 2, "syouf-5"); // Missa (+1) + Derba (pending)
+  assert.equal(s1.teams[0].bount, 1);
+  playCard(s1, 3, "choubada-7"); // Different rank -> Derba flushes (+1 -> total 2)!
+  assert.equal(s1.teams[0].bount, 2);
+
+  // Case B: 7bel not countered -> cancels Derba, pays +1 7bel on next non-matching play
+  const s2 = createInitialGameState({ seed: 1, startingDealer: 0 });
+  s2.table = [];
+  s2.roundBonuses = [];
+  s2.players[1].hand = [{ id: "flous-5", suit: "flous", rank: 5 }, { id: "flous-2", suit: "flous", rank: 2 }];
+  s2.players[2].hand = [{ id: "syouf-5", suit: "syouf", rank: 5 }, { id: "syouf-3", suit: "syouf", rank: 3 }];
+  s2.players[3].hand = [{ id: "choubada-5", suit: "choubada", rank: 5 }, { id: "choubada-4", suit: "choubada", rank: 4 }];
+  s2.players[0].hand = [{ id: "zrawet-10", suit: "zrawet", rank: 10 }, { id: "zrawet-11", suit: "zrawet", rank: 11 }];
+  s2.currentSeat = 1;
+
+  playCard(s2, 1, "flous-5");
+  playCard(s2, 2, "syouf-5"); // Missa (+1), Derba pending
+  playCard(s2, 3, "choubada-5"); // 7bel pending, cancels Team A's Derba!
+  playCard(s2, 0, "zrawet-10"); // Different rank -> 7bel flushes to Team B (+1 7bel)!
+  assert.equal(s2.teams[0].bount, 1); // Only Missa, NO Derba
+  assert.equal(s2.teams[1].hbel, 1); // Team B paid 7bel!
+  assert.equal(s2.teams[1].captured.length, 3);
 });
 
 test("7. Hand bonuses: Ronda, Double Ronda (2 pairs & 4-of-a-kind), Tringa, comparisons", () => {

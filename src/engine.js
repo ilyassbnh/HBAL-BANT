@@ -506,6 +506,18 @@ function eatenHolderSeat(state, seat) {
   return seat === state.dealerSeat ? partnerOfSeat(seat) : seat;
 }
 
+function flushPendingChainAward(state) {
+  if (!state.chain || !state.chain.pendingAward) return;
+  const award = state.chain.pendingAward;
+  state.chain.pendingAward = null;
+  awardPoints(state, award.team, {
+    bount: award.bount || 0,
+    hbel: award.hbel || 0,
+    reason: award.reason,
+    cls: award.cls,
+  });
+}
+
 export function playCard(state, seat, cardId) {
   if (state.phase !== "PLAYING") {
     return { ok: false, error: "Game is not in playing phase." };
@@ -518,6 +530,17 @@ export function playCard(state, seat, cardId) {
   const cardIdx = player.hand.findIndex((c) => c.id === cardId);
   if (cardIdx === -1) {
     return { ok: false, error: "Card not in player's hand." };
+  }
+
+  // If a previous hit chain (Derba or 7bel) was pending and this card is NOT a counter-hit of the same rank,
+  // the chain is over — pay the previous hitter BEFORE removing this card from hand (preserves 40-card invariant if match ends!).
+  const peekCard = player.hand[cardIdx];
+  if (state.chain && state.chain.pendingAward && state.chain.rank !== peekCard.rank) {
+    flushPendingChainAward(state);
+    if (state.winnerTeam !== null) {
+      state.lastEvent = { type: "PLAY", seat, card: peekCard, didCapture: false, events: [] };
+      return { ok: true, events: [] };
+    }
   }
 
   // Remove card from hand (single-zone invariant)
@@ -553,9 +576,8 @@ export function playCard(state, seat, cardId) {
       captured: capturedFromTable,
     });
 
-    // Check Hit Chain: Derba (2nd)
+    // Check Hit Chain: Derba (2nd) — payment deferred until chain ends (cancelled if next player hits 7bel!)
     if (state.chain && state.chain.rank === card.rank && state.chain.count === 1) {
-      // 2nd card of same rank in a row (direct hit on card left on table) -> DERBA!
       const hitCard = capturedFromTable[0];
       state.chain = {
         rank: card.rank,
@@ -564,13 +586,15 @@ export function playCard(state, seat, cardId) {
         lastTeam: teamIdx,
         lastHolderSeat: holderSeat,
         cardIds: [hitCard.id, card.id],
+        pendingAward: {
+          team: teamIdx,
+          bount: 1,
+          hbel: 0,
+          reason: `DERBA (${player.name.toUpperCase()} HIT ${card.rank}) +1 BOUNT`,
+          cls: "derba",
+        },
       };
       events.push({ type: "DERBA", seat, team: teamIdx, rank: card.rank });
-      awardPoints(state, teamIdx, {
-        bount: 1,
-        reason: `DERBA (${player.name.toUpperCase()} HIT ${card.rank}) +1 BOUNT`,
-        cls: "derba",
-      });
 
       // Check tied-Ronda direct hit steal!
       if (
@@ -631,7 +655,8 @@ export function playCard(state, seat, cardId) {
     });
 
     if (state.chain.count === 2) {
-      // 3rd card of same rank in a row -> 7BEL (+1 7bel)
+      // 3rd card of same rank in a row -> 7BEL (+1 7bel). Cancels previous hitter's Derba bount!
+      // Payment deferred until chain ends (cancelled if next player hits 2 7bal!)
       state.chain = {
         rank: card.rank,
         count: 3,
@@ -639,15 +664,17 @@ export function playCard(state, seat, cardId) {
         lastTeam: teamIdx,
         lastHolderSeat: holderSeat,
         cardIds: [...stolenCards.map((c) => c.id), card.id],
+        pendingAward: {
+          team: teamIdx,
+          bount: 0,
+          hbel: 1,
+          reason: `7BEL (${player.name.toUpperCase()} 3RD ${card.rank} IN A ROW) +1 7BEL`,
+          cls: "hbel",
+        },
       };
       events.push({ type: "7BEL", seat, team: teamIdx, rank: card.rank });
-      awardPoints(state, teamIdx, {
-        hbel: 1,
-        reason: `7BEL (${player.name.toUpperCase()} 3RD ${card.rank} IN A ROW) +1 7BEL`,
-        cls: "hbel",
-      });
     } else {
-      // 4th card of same rank in a row -> 2 7BAL (+2 7bel)
+      // 4th card of same rank in a row -> 2 7BAL (+2 7bel). Cancels previous hitter's 7bel & pays immediately!
       state.chain = null; // all 4 copies played
       events.push({ type: "TWO_7BAL", seat, team: teamIdx, rank: card.rank });
       awardPoints(state, teamIdx, {
@@ -679,6 +706,13 @@ export function playCard(state, seat, cardId) {
   const roundOver = state.players.every((p) => p.hand.length === 0);
 
   if (roundOver) {
+    // 0. Flush any pending hit-chain award (Derba or 7bel) since no one else can counter-hit this round
+    flushPendingChainAward(state);
+    if (state.winnerTeam !== null) {
+      state.lastEvent = { type: "PLAY", seat, card, didCapture, events };
+      return { ok: true, events };
+    }
+
     // 1. Resolve Round Bonuses (Ronda / Double Ronda / Tringa)
     resolveRoundBonuses(state);
     if (state.winnerTeam !== null) {

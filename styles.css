@@ -314,7 +314,7 @@ html, body {
 }
 
 .mode-pill {
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.06em;
   padding: 4px 9px;
@@ -362,9 +362,9 @@ button.lobby-seat.is-ai:hover { opacity: 0.85; }
   cursor: pointer;
 }
 
-.seat-team-tag { font-size: 0.65rem; font-weight: 800; color: var(--ink-soft); }
+.seat-team-tag { font-size: 0.7rem; font-weight: 800; color: var(--ink-soft); }
 .seat-player-name { font-family: var(--font-display); font-size: 0.94rem; }
-.seat-sub { font-size: 0.66rem; color: var(--ink-soft); }
+.seat-sub { font-size: 0.7rem; color: var(--ink-soft); }
 
 .wait-footer {
   display: flex;
@@ -1451,7 +1451,7 @@ button.lobby-seat.is-ai:hover { opacity: 0.85; }
   }
   .btn {
     padding: 7px 9px;
-    font-size: 0.68rem;
+    font-size: 0.7rem;
   }
   .lobby-card {
     padding: 18px 14px;

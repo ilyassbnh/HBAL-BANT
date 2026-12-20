@@ -66,6 +66,8 @@ export function showCallout(title, subtitle = "", tone = "gold") {
  */
 export function animatePlayMove({
   relativePos,
+  holderRelPos = relativePos,
+  holderSeat = null,
   card,
   didCapture,
   capturedCards = [],
@@ -143,9 +145,12 @@ export function animatePlayMove({
   flyAnim.onfinish = () => {
     triggerEventCallouts(events, actorName);
 
-    // Brief beat so the player clearly sees the card sitting on top of what it ate, then sweep to capturing seat
+    // Brief beat so the player clearly sees the card sitting on top of what it ate, then sweep to the physical eaten pile!
     setTimeout(() => {
-      const dest = from; // Sweep to the capturing player's seat!
+      sound.playCollectCards();
+      const pileEl = holderSeat !== null ? document.querySelector(`#eatenPile-${holderSeat}`) : null;
+      const holderEl = pileEl || document.querySelector(SEAT_SELECTORS[holderRelPos] || SEAT_SELECTORS[relativePos]);
+      const dest = getCenterRect(holderEl);
       const allClones = [
         { el: playedEl, cx: landX, cy: landY, isPlayed: true },
         ...eatenClones,

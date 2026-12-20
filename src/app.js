@@ -119,6 +119,7 @@ function triggerEventAnimation(prevGame, game, mySeat, prevCardRects = new Map()
     appState.lastRoundKey = roundKey;
     const dealerName = game.players[game.dealerSeat]?.name || "DEALER";
     const cardsInRound = game.roundIndex === 0 ? 4 : 3;
+    sound.playDealRound(cardsInRound);
     showCallout(`ROUND ${game.roundIndex + 1} OF 3`, `${cardsInRound} CARDS EACH · DEALER: ${dealerName}`, "emerald");
     // Stagger hand card entrance
     const handCards = document.querySelectorAll("#myHand .mcard");
@@ -137,10 +138,14 @@ function triggerEventAnimation(prevGame, game, mySeat, prevCardRects = new Map()
   const relPos = (ev.seat - (mySeat ?? 0) + 4) % 4;
   const capEvent = (ev.events || []).find((e) => e.type === "CAPTURE");
   const capturedCards = capEvent?.captured || [];
+  const holderSeat = capEvent?.holderSeat ?? ev.seat;
+  const holderRelPos = (holderSeat - (mySeat ?? 0) + 4) % 4;
   const actorName = game.players[ev.seat]?.name || "PLAYER";
 
   animatePlayMove({
     relativePos: relPos,
+    holderRelPos,
+    holderSeat,
     card: ev.card,
     didCapture: !!ev.didCapture,
     capturedCards,
@@ -458,6 +463,39 @@ function renderGameTable() {
     return `--fan-rot:${rot}deg;--fan-y:${archY}px;`;
   };
 
+  // Neat, well-organized draw deck sitting right beside the Dealer
+  const renderDealerDeckHTML = (deckCount) => {
+    if (deckCount <= 0) return "";
+    const layers = Math.min(5, Math.max(2, Math.ceil(deckCount / 6)));
+    const cards = Array.from({ length: layers }, (_, idx) =>
+      `<div class="neat-deck-layer" style="transform:translate(${-idx * 1.2}px, ${-idx * 1.6}px);">${renderCardBackHTML({ compact: true })}</div>`
+    ).join("");
+    return `
+      <div class="seat-pile-box is-dealer-deck" id="dealerDeck" title="Dealer Draw Deck (${deckCount} cards left)">
+        <div class="neat-deck-stack">${cards}</div>
+        <span class="pile-mini-label">DECK (${deckCount})</span>
+      </div>
+    `;
+  };
+
+  // Messy, slightly crooked face-down eaten cards pile sitting beside a player
+  const MESSY_ANGLES = [-14, 11, -6, 18, -11, 7];
+  const renderEatenPileHTML = (seatIdx, eatenCount) => {
+    if (eatenCount <= 0) return "";
+    const layers = Math.min(6, Math.max(2, Math.ceil(eatenCount / 3)));
+    const cards = Array.from({ length: layers }, (_, idx) => {
+      const rot = MESSY_ANGLES[(idx + seatIdx) % MESSY_ANGLES.length];
+      const ox = ((idx % 3) - 1) * 3;
+      const oy = -idx * 1.2;
+      return `<div class="messy-eaten-layer" style="transform:translate(${ox}px, ${oy}px) rotate(${rot}deg);">${renderCardBackHTML({ compact: true })}</div>`;
+    }).join("");
+    return `
+      <div class="seat-pile-box is-eaten-pile" id="eatenPile-${seatIdx}" title="Eaten cards (${eatenCount})">
+        <div class="messy-eaten-stack">${cards}</div>
+      </div>
+    `;
+  };
+
   // Render opponent & partner seats (North, West, East)
   const renderOtherSeat = (elSelector, seatIdx, orientation, extraTrayHTML = "") => {
     const p = g.players[seatIdx];
@@ -475,6 +513,11 @@ function renderGameTable() {
       })
     ).join("");
 
+    // Dealer holds the neat draw deck; non-dealers hold their messy eaten pile
+    const sidePileHTML = isDealer
+      ? renderDealerDeckHTML(g.deckCount)
+      : renderEatenPileHTML(seatIdx, p.eatenCount || 0);
+
     $(elSelector).innerHTML = `
       <div class="seat-plate ${teamCls} ${isTurn ? "is-active-turn" : ""}">
         <div class="seat-plate-row">
@@ -487,7 +530,10 @@ function renderGameTable() {
         </div>
         ${bonus ? `<div class="bonus-chip">${bonus.label}</div>` : ""}
       </div>
-      <div class="other-hand is-fanned is-${orientation}">${backs}</div>
+      <div class="seat-hand-row">
+        <div class="other-hand is-fanned is-${orientation}">${backs}</div>
+        ${sidePileHTML}
+      </div>
       ${extraTrayHTML}
     `;
   };
@@ -626,11 +672,17 @@ function renderGameTable() {
     }
   }
 
-  // South seat (YOU) + Your team's physical Rocks & Sticks tray right beside you!
+  // South seat (YOU) + neat Dealer Deck OR messy Eaten Pile + Your team's messy Rocks & Sticks!
   const myBonus = g.roundBonuses.find((b) => b.seat === southSeat);
   const myTeamCls = myPlayer.team === 0 ? "team-a" : "team-b";
+  const mySidePileHTML =
+    g.dealerSeat === southSeat
+      ? renderDealerDeckHTML(g.deckCount)
+      : renderEatenPileHTML(southSeat, myPlayer.eatenCount || 0);
+
   $("#seatSouthInfo").innerHTML = `
     <div class="south-header-row">
+      ${mySidePileHTML}
       <div class="seat-plate ${myTeamCls} ${isMyTurn ? "is-active-turn" : ""}">
         <div class="seat-plate-row">
           <span class="team-dot ${myTeamCls}"></span>

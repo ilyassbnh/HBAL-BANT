@@ -258,6 +258,7 @@ export function createInitialGameState({
       name,
       team: teamOfSeat(seat),
       hand: [],
+      eatenCount: 0,
     })),
     teams: [
       { name: "TEAM A", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0, captured: [] },
@@ -340,6 +341,7 @@ export function startNewDeal(state) {
   state.chain = null;
   state.teams[0].captured = [];
   state.teams[1].captured = [];
+  for (const p of state.players) p.eatenCount = 0;
 
   const rng = getDeckRng(state);
   state.deck = shuffleDeck(createDeck(), rng);
@@ -493,6 +495,11 @@ function resolveRoundBonuses(state) {
   }
 }
 
+function eatenHolderSeat(state, seat) {
+  // The dealer holds the draw deck and gives all eaten cards to their partner
+  return seat === state.dealerSeat ? partnerOfSeat(seat) : seat;
+}
+
 export function playCard(state, seat, cardId) {
   if (state.phase !== "PLAYING") {
     return { ok: false, error: "Game is not in playing phase." };
@@ -526,13 +533,16 @@ export function playCard(state, seat, cardId) {
     const capturedIds = new Set(capturedFromTable.map((c) => c.id));
     state.table = state.table.filter((c) => !capturedIds.has(c.id));
 
-    // Add played card + captured table cards to team's Makla pile
+    // Add played card + captured table cards to team's Makla pile & physical holder's eaten pile
+    const holderSeat = eatenHolderSeat(state, seat);
     state.teams[teamIdx].captured.push(card, ...capturedFromTable);
+    state.players[holderSeat].eatenCount += 1 + capturedFromTable.length;
     state.lastCapturerSeat = seat;
 
     events.push({
       type: "CAPTURE",
       seat,
+      holderSeat,
       card,
       captured: capturedFromTable,
     });
@@ -546,6 +556,7 @@ export function playCard(state, seat, cardId) {
         count: 2,
         lastSeat: seat,
         lastTeam: teamIdx,
+        lastHolderSeat: holderSeat,
         cardIds: [hitCard.id, card.id],
       };
       events.push({ type: "DERBA", seat, team: teamIdx, rank: card.rank });
@@ -583,6 +594,8 @@ export function playCard(state, seat, cardId) {
     // The final hitter takes the hit cards from the previous hitter's captured pile + their own played card!
     didCapture = true;
     const prevTeam = state.chain.lastTeam;
+    const prevHolder = state.chain.lastHolderSeat;
+    const holderSeat = eatenHolderSeat(state, seat);
     const stealSet = new Set(state.chain.cardIds || []);
     const stolenCards = [];
     if (prevTeam !== undefined && prevTeam !== null) {
@@ -593,12 +606,20 @@ export function playCard(state, seat, cardId) {
       }
       state.teams[prevTeam].captured = remaining;
     }
+    if (prevHolder !== undefined && prevHolder !== null) {
+      state.players[prevHolder].eatenCount = Math.max(
+        0,
+        state.players[prevHolder].eatenCount - stolenCards.length
+      );
+    }
     state.teams[teamIdx].captured.push(...stolenCards, card);
+    state.players[holderSeat].eatenCount += stolenCards.length + 1;
     state.lastCapturerSeat = seat;
 
     events.push({
       type: "CAPTURE",
       seat,
+      holderSeat,
       card,
       captured: stolenCards,
     });
@@ -610,6 +631,7 @@ export function playCard(state, seat, cardId) {
         count: 3,
         lastSeat: seat,
         lastTeam: teamIdx,
+        lastHolderSeat: holderSeat,
         cardIds: [...stolenCards.map((c) => c.id), card.id],
       };
       events.push({ type: "7BEL", seat, team: teamIdx, rank: card.rank });
@@ -715,7 +737,9 @@ function handleEndOfDeal(state, dealerSeat, lastCard, dealerCaptured, events) {
   let leftoverTeam = null;
   if (leftoverCount > 0 && state.lastCapturerSeat !== null) {
     leftoverTeam = teamOfSeat(state.lastCapturerSeat);
+    const holderSeat = eatenHolderSeat(state, state.lastCapturerSeat);
     state.teams[leftoverTeam].captured.push(...state.table);
+    state.players[holderSeat].eatenCount += leftoverCount;
     state.table = [];
     pushHistory(
       state,
@@ -800,6 +824,7 @@ export function getPublicStateForSeat(state, viewerSeat) {
       name: p.name,
       team: p.team,
       handCount: p.hand.length,
+      eatenCount: p.eatenCount || 0,
       hand: p.seat === viewerSeat ? p.hand : null,
     })),
     teams: state.teams.map((t) => ({

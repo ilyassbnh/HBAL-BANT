@@ -145,6 +145,23 @@ class SoundEngine {
     this.tone(freq * 1.5, 0.22, "sine", 0.11, 0.04);
   }
 
+  // Distribution (dealing cards out to 4 players in rapid rhythmic flicks!)
+  playDealRound(cardsPerPlayer = 3) {
+    const total = Math.min(8, cardsPerPlayer * 2);
+    for (let i = 0; i < total; i++) {
+      const t = i * 0.055;
+      this.noise(0.038, 1750 + (i % 4) * 140, "bandpass", 0.13, t, 900);
+      this.tone(240 + (i % 4) * 28, 0.04, "triangle", 0.07, t, 160);
+    }
+  }
+
+  // Collecting eaten cards into a pile (cloth scoop swoosh + soft stack thump)
+  playCollectCards() {
+    this.noise(0.14, 900, "bandpass", 0.16, 0, 2100);
+    this.tone(175, 0.09, "sine", 0.14, 0.09, 95);
+    this.noise(0.045, 1300, "bandpass", 0.12, 0.1);
+  }
+
   // Deck riffle / pass to next dealer
   playDeckPass() {
     for (let i = 0; i < 6; i++) {

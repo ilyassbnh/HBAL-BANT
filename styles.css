@@ -802,6 +802,50 @@ button.lobby-seat.is-ai:hover { opacity: 0.85; }
   50% { opacity: 0.45; }
 }
 
+.seat-hand-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Neat Dealer Deck & Messy Eaten Piles */
+.seat-pile-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.neat-deck-stack,
+.messy-eaten-stack {
+  position: relative;
+  width: 34px;
+  height: 48px;
+}
+
+.neat-deck-layer,
+.messy-eaten-layer {
+  position: absolute;
+  inset: 0;
+}
+
+.neat-deck-layer .mcard {
+  box-shadow: 0 2px 4px rgba(31, 26, 22, 0.28);
+}
+
+.messy-eaten-layer .mcard {
+  box-shadow: 0 2px 5px rgba(31, 26, 22, 0.26);
+}
+
+.pile-mini-label {
+  font-size: 0.6875rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+  letter-spacing: 0.04em;
+}
+
 /* ==================== FANNED HAND HOLDING CARDS ==================== */
 .other-hand.is-fanned {
   display: flex;

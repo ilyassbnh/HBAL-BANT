@@ -45,6 +45,10 @@ function assertZoneInvariants(state) {
   add(state.teams[0].captured, "captured-0");
   add(state.teams[1].captured, "captured-1");
   assert.equal(seen.size, 40, `Expected 40 total cards, got ${seen.size}`);
+  // Dealer never holds eaten cards; sum of per-seat eatenCount matches total captured
+  assert.equal(state.players[state.dealerSeat].eatenCount, 0, "Dealer should never hold eaten cards");
+  const eatenSum = state.players.reduce((acc, p) => acc + (p.eatenCount || 0), 0);
+  assert.equal(eatenSum, state.teams[0].captured.length + state.teams[1].captured.length, "eatenCount sum mismatch");
 }
 
 console.log("\n=== Hbal o Bant Rules Engine Test Suite ===\n");

@@ -1567,38 +1567,24 @@ button.lobby-seat.is-ai:hover { opacity: 0.85; }
 @media (max-width: 640px) {
   .topbar {
     padding: 6px 8px;
-    flex-wrap: wrap;
-  }
-  .game-nav-tools {
-    padding-left: 0;
-    border-left: none;
-  }
-  .seat-with-tokens {
-    flex-direction: row;
+    flex-wrap: nowrap;
     gap: 6px;
   }
-  .token-scatter {
-    width: 110px;
-    height: 54px;
-  }
-  .token-scatter.is-bank-scatter {
-    width: 118px;
-    height: 62px;
-  }
-  .phys-token.is-scattered {
-    width: 23px;
-    height: 23px;
-  }
-  .phys-token.phys-stick.is-scattered {
-    width: 28px;
-    height: 28px;
-  }
   .brand-title {
-    font-size: 0.9rem;
+    display: none;
+  }
+  .topbar-nav {
+    gap: 4px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
   }
   .btn {
-    padding: 7px 9px;
+    padding: 6px 8px;
     font-size: 0.7rem;
+  }
+  .game-nav-tools {
+    padding-left: 4px;
+    gap: 4px;
   }
   .lobby-card {
     padding: 18px 14px;
@@ -1610,43 +1596,21 @@ button.lobby-seat.is-ai:hover { opacity: 0.85; }
     gap: 6px;
   }
   .game-view {
-    padding: 6px 6px 10px;
-    gap: 6px;
-  }
-  .game-hud {
-    padding: 7px 8px;
-    gap: 6px;
-  }
-  .hud-scores {
-    width: 100%;
-    justify-content: space-between;
-  }
-  .hud-team {
-    flex: 1;
-    min-width: 0;
-    padding: 5px 7px;
-  }
-  .hud-team-name {
-    font-size: 0.68rem;
-  }
-  .hud-vs {
-    display: none;
-  }
-  .hud-tools {
-    width: 100%;
-    justify-content: space-between;
+    padding: 4px;
+    gap: 0;
+    min-height: calc(100dvh - 44px);
   }
 
-  /* Mobile-friendly table grid: North top, West & East compact side-by-side row, Center full width, South bottom */
+  /* Tall minimalist portrait table: cards on ALL 4 sides (North, West, East, South)! */
   .table-arena {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: auto auto 1fr auto;
+    grid-template-columns: 56px 1fr 56px;
+    grid-template-rows: auto 1fr auto;
     border-width: 5px;
     border-radius: 16px;
-    padding: 8px 6px;
-    gap: 6px;
-    min-height: 0;
+    padding: 8px 4px;
+    gap: 4px;
+    min-height: calc(100dvh - 54px);
   }
   .seat-north {
     grid-column: 1 / -1;
@@ -1655,73 +1619,136 @@ button.lobby-seat.is-ai:hover { opacity: 0.85; }
   .seat-west {
     grid-column: 1;
     grid-row: 2;
+    justify-content: center;
   }
   .seat-east {
-    grid-column: 2;
+    grid-column: 3;
     grid-row: 2;
+    justify-content: center;
   }
   .table-center {
-    grid-column: 1 / -1;
-    grid-row: 3;
+    grid-column: 2;
+    grid-row: 2;
     padding: 2px;
+    gap: 4px;
   }
   .seat-south {
     grid-column: 1 / -1;
-    grid-row: 4;
+    grid-row: 3;
+    gap: 4px;
+  }
+
+  /* Rotate West & East hands vertically along the left & right edges of the tall table */
+  .seat-west .other-hand.is-fanned {
+    transform: rotate(90deg);
+    margin: 14px 0;
+  }
+  .seat-east .other-hand.is-fanned {
+    transform: rotate(-90deg);
+    margin: 14px 0;
+  }
+  .seat-west .seat-hand-row,
+  .seat-east .seat-hand-row {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  /* Ultra-minimalist: hide verbose text on mobile */
+  #metaDealer,
+  .event-banner,
+  .token-tray-head,
+  .pile-mini-label {
+    display: none;
+  }
+  .seat-name {
+    font-size: 0.7rem;
+    max-width: 54px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .seat-south .seat-name,
+  .seat-north .seat-name {
+    max-width: none;
+  }
+  .seat-with-tokens {
+    flex-direction: column;
+    gap: 4px;
   }
   .token-tray {
     min-width: 0;
-    width: 100%;
-    max-width: 170px;
-    padding: 4px 6px;
-  }
-  .phys-token {
-    width: 14px;
-    height: 14px;
-  }
-  .mcard {
-    width: 68px;
-    height: 102px;
+    max-width: 60px;
     padding: 0;
   }
-  .mcard-rank { font-size: 0.82rem; }
-  .carta-pip { width: 15px; height: 15px; }
-  .carta-ace-center svg { width: 34px; height: 34px; }
-  .mcard-back.is-compact { width: 22px; height: 32px; }
+  .seat-south .token-tray {
+    max-width: 96px;
+  }
+  .token-scatter,
+  .token-scatter.is-bank-scatter {
+    width: 54px;
+    height: 44px;
+  }
+  .seat-south .token-scatter {
+    width: 84px;
+    height: 42px;
+  }
+  .phys-token.is-scattered {
+    width: 18px;
+    height: 18px;
+  }
+  .phys-token.phys-stick.is-scattered {
+    width: 22px;
+    height: 22px;
+  }
+  .mcard {
+    width: 64px;
+    height: 96px;
+    padding: 0;
+  }
+  .mcard-back.is-compact {
+    width: 22px;
+    height: 33px;
+  }
+  .neat-deck-stack,
+  .messy-eaten-stack {
+    width: 24px;
+    height: 36px;
+  }
   .my-hand {
-    padding: 6px 10px 2px;
-    min-height: 110px;
+    padding: 4px 8px 2px;
+    min-height: 102px;
   }
   .my-hand .mcard {
     margin-left: -18px;
   }
   .other-hand.is-fanned .mcard {
-    margin-left: -11px;
+    margin-left: -12px;
   }
   .table-cards {
-    grid-template-columns: repeat(4, 68px);
-    gap: 6px;
-    padding: 6px 4px;
-    min-height: 108px;
+    grid-template-columns: repeat(3, 62px);
+    gap: 5px;
+    padding: 4px 2px;
+    min-height: 104px;
   }
+  .table-cards .mcard,
   .table-slot-empty {
-    width: 68px;
-    height: 102px;
+    width: 62px;
+    height: 93px;
   }
   .felt-row-4 {
-    gap: 5px;
+    gap: 4px;
   }
   .felt-pile.is-row-pile {
-    width: 58px;
-    height: 74px;
+    width: 48px;
+    height: 66px;
   }
   .felt-pile-stack {
-    width: 48px;
-    height: 68px;
+    width: 42px;
+    height: 62px;
   }
   .felt-faceup-card .mcard,
   .special-bount-wrap .mcard {
-    width: 46px;
-    height: 69px;
+    width: 42px;
+    height: 63px;
   }
 }

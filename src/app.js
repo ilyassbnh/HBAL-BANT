@@ -357,19 +357,19 @@ function renderGameTable() {
   const myPlayer = g.players[southSeat];
   const isMyTurn = g.phase === "PLAYING" && g.currentSeat === southSeat;
 
-  // Center meta strip
+  // Center meta strip (minimalist)
   const dealerName = g.players[g.dealerSeat]?.name || "";
   const turnName = g.players[g.currentSeat]?.name || "";
-  $("#metaDeal").textContent = `DEAL ${g.dealNumber} · ROUND ${g.roundIndex + 1}/3`;
-  $("#metaDealer").textContent = `DEALER: ${dealerName}`;
+  $("#metaDeal").textContent = `R${g.roundIndex + 1}/3`;
+  $("#metaDealer").textContent = `D: ${dealerName}`;
   $("#metaTurn").textContent =
     g.phase === "PLAYING"
       ? isMyTurn
-        ? "YOUR TURN — PLAY A CARD"
-        : `TURN: ${turnName}`
+        ? "YOUR TURN"
+        : turnName
       : g.phase === "DEAL_SUMMARY"
-      ? "DEAL COMPLETE"
-      : "MATCH FINISHED";
+      ? "COUNT"
+      : "END";
   $("#metaTurn").classList.toggle("is-my-turn", isMyTurn);
 
   // Chain badge
@@ -477,7 +477,7 @@ function renderGameTable() {
     return `
       <div class="seat-pile-box is-dealer-deck" id="dealerDeck" title="Dealer Draw Deck (${deckCount} cards left)">
         <div class="neat-deck-stack">${cards}</div>
-        <span class="pile-mini-label">DECK (${deckCount})</span>
+        <span class="pile-mini-label">${deckCount}</span>
       </div>
     `;
   };
@@ -536,10 +536,8 @@ function renderGameTable() {
             <div class="seat-plate-row">
               <span class="team-dot ${teamCls}"></span>
               <span class="seat-name">${p.name}</span>
-              <span class="seat-role">${roleLabel}</span>
               ${isDealer ? `<span class="dealer-chip">D</span>` : ""}
-              ${isBankHolder ? `<span class="bank-holder-chip">BANK</span>` : ""}
-              ${isTurn ? `<span class="turn-dot" aria-label="Playing">PLAYING...</span>` : ""}
+              ${isBankHolder ? `<span class="bank-holder-chip">B</span>` : ""}
             </div>
             ${bonus ? `<div class="bonus-chip">${bonus.label}</div>` : ""}
           </div>
@@ -731,8 +729,7 @@ function renderGameTable() {
         <div class="seat-plate-row">
           <span class="team-dot ${myTeamCls}"></span>
           <span class="seat-name">${myDisplayName}</span>
-          <span class="seat-role">${myPlayer.team === 0 ? "TEAM A" : "TEAM B"}</span>
-          ${g.dealerSeat === southSeat ? `<span class="dealer-chip">DEALER</span>` : ""}
+          ${g.dealerSeat === southSeat ? `<span class="dealer-chip">D</span>` : ""}
         </div>
         ${
           myBonus
@@ -740,7 +737,7 @@ function renderGameTable() {
             : ""
         }
       </div>
-      ${renderTokenPileHTML(g.teams[myTeamIdx], `${g.teams[myTeamIdx].name} (YOU)`, myTeamCls, "myTokens", 0)}
+      ${renderTokenPileHTML(g.teams[myTeamIdx], g.teams[myTeamIdx].name, myTeamCls, "myTokens", 0)}
     </div>
   `;
 
@@ -953,14 +950,14 @@ function init() {
   // Sound toggle
   $("#muteBtn").addEventListener("click", () => {
     const muted = sound.toggleMute();
-    $("#muteBtn").textContent = muted ? "SFX: OFF" : "SFX: ON";
+    $("#muteBtn").textContent = muted ? "MUTE" : "SFX";
   });
 
   // Speed toggle
   $("#speedBtn").addEventListener("click", () => {
     appState.speed = appState.speed === "normal" ? "fast" : "normal";
     room.setSpeed(appState.speed);
-    $("#speedBtn").textContent = appState.speed === "fast" ? "FAST" : "NORMAL";
+    $("#speedBtn").textContent = appState.speed === "fast" ? "2X" : "1X";
   });
 
   render();

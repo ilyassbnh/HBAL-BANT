@@ -1,8 +1,6 @@
-// Preserved Hbal o Bant Manual Score Calculator module
+// Hbal o Bant Manual Score Calculator — Moroccan Darija
 import { ICONS } from "./cards.js";
 import {
-  WIN_TOTAL_POINTS,
-  ENDGAME_BOUNT_LIMIT,
   processBank,
   totalPoints,
   totalBatches,
@@ -22,15 +20,15 @@ const ACTIONS = [
   { label: "TRINGA", bount: 0, hbel: 1, target: "self" },
   { label: "9A3A B 12", bount: 0, hbel: 1, target: "self" },
   { label: "9A3A B 1", bount: 0, hbel: 1, target: "other" },
-  { label: "NO 9A3A", bount: 0, hbel: 1, target: "other" },
+  { label: "MA KAYNACH 9A3A", bount: 0, hbel: 1, target: "other" },
   { label: "MAKLA", type: "makla", target: "self" },
 ];
 
 export function initCalculator(rootEl) {
   let state = {
     teams: [
-      { name: "TEAM A", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0 },
-      { name: "TEAM B", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0 },
+      { name: "FRIQ A", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0 },
+      { name: "FRIQ B", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0 },
     ],
     history: [],
     snapshots: [],
@@ -59,7 +57,7 @@ export function initCalculator(rootEl) {
     if (isActionDisabled(actor, action, gameOver)) return;
 
     if (action.type === "makla") {
-      const raw = prompt("ENTER MAKLA COUNT (1 - 20 · EACH = +1 BOUNT):");
+      const raw = prompt("DKHEL 3ADAD L'MAKLA (1 - 20 · KOL WARA9A = +1 BOUNT):");
       if (raw === null) return;
       const count = Number(raw.trim());
       if (!Number.isInteger(count) || count <= 0 || count > 20) return;
@@ -78,7 +76,7 @@ export function initCalculator(rootEl) {
     recipient.hbel += action.hbel || 0;
 
     if (action.target === "other") {
-      addLog(`${actor.name}: ${action.label} -> +1 7BEL TO ${recipient.name}`);
+      addLog(`${actor.name}: ${action.label} -> +1 7BEL L'${recipient.name}`);
     } else {
       addLog(`${actor.name}: ${action.label}`);
     }
@@ -96,30 +94,30 @@ export function initCalculator(rootEl) {
     const diffHbel = Math.floor(absDiff / 5);
     const diffBount = absDiff % 5;
     const leaderText =
-      diff > 0 ? `${state.teams[0].name} LEADS` : diff < 0 ? `${state.teams[1].name} LEADS` : "TIED";
+      diff > 0 ? `${state.teams[0].name} RAYE7` : diff < 0 ? `${state.teams[1].name} RAYE7` : "M3ADLIN";
     const closeTeams = !gameOver ? state.teams.filter(isTeamInEndgameLimit) : [];
 
     rootEl.innerHTML = `
       <div class="calc-wrap">
-        ${winner ? `<div class="banner-win">${winner.name} HAS 2 BATCHES IN THE BANK AND WINS</div>` : ""}
+        ${winner ? `<div class="banner-win">${winner.name} JME3 2 DEFA3AT F'L'BANKA O RBE7!</div>` : ""}
         ${
           closeTeams.length
-            ? `<div class="banner-limit">LIMIT ACTIVE FOR ${closeTeams
-                .map((t) => `${t.name} (${bountsToWin(t)} TO WIN)`)
-                .join(" · ")} — RONDA, MISSA & TRINGA DISABLED</div>`
+            ? `<div class="banner-limit">L'7ADD KHDAM L'${closeTeams
+                .map((t) => `${t.name} (BA9I ${bountsToWin(t)})`)
+                .join(" · ")} — RONDA, MISSA O TRINGA M7BOUSIN</div>`
             : ""
         }
         <div class="calc-bar">
-          <h2>MANUAL SCORE CALCULATOR</h2>
+          <h2>7SAB YADAWI</h2>
           <div class="calc-controls">
-            <button class="btn btn-ghost" id="calcUndo" ${state.snapshots.length === 0 ? "disabled" : ""}>UNDO</button>
-            <button class="btn btn-ghost" id="calcReset">RESET</button>
+            <button class="btn btn-ghost" id="calcUndo" ${state.snapshots.length === 0 ? "disabled" : ""}>RJE3</button>
+            <button class="btn btn-ghost" id="calcReset">3AWED</button>
           </div>
         </div>
         <div class="calc-grid">
           <div class="calc-panel calc-team-a" id="calcTeam0"></div>
           <div class="calc-panel calc-diff">
-            <div class="diff-title">DIFFERENCE</div>
+            <div class="diff-title">L'FAR9</div>
             <div class="diff-pill">${leaderText}</div>
             <div class="calc-diff-nums">
               <div class="stat-box">${ICONS.bount}<strong>${diffBount}</strong><span>BOUNT</span></div>
@@ -129,7 +127,7 @@ export function initCalculator(rootEl) {
           <div class="calc-panel calc-team-b" id="calcTeam1"></div>
         </div>
         <div class="calc-panel calc-history">
-          <strong>BANK & ROUND HISTORY</strong>
+          <strong>TARIKH L'BANKA O L'JAWLAT</strong>
           <div class="calc-history-list">
             ${
               state.history.length
@@ -139,7 +137,7 @@ export function initCalculator(rootEl) {
                         `<div class="log-row log-${h.cls || "std"}"><span>${h.text}</span><span class="log-time">${h.time}</span></div>`
                     )
                     .join("")
-                : `<div class="muted">NO ACTIONS RECORDED YET</div>`
+                : `<div class="muted">MA KAYN WALO DABA</div>`
             }
           </div>
         </div>
@@ -153,7 +151,7 @@ export function initCalculator(rootEl) {
       box.innerHTML = `
         <div class="calc-team-head">
           <span class="calc-team-name">${t.name}</span>
-          ${won ? `<span class="tag-win">WINNER</span>` : `<span class="tag-batches">${totalBatches(t)}/2 BATCHES</span>`}
+          ${won ? `<span class="tag-win">RABE7</span>` : `<span class="tag-batches">${totalBatches(t)}/2 DEFA3AT</span>`}
         </div>
         <div class="calc-pills">
           <span class="bank-pill ${t.defa3Sghir ? "is-done" : ""}">${ICONS.sghir} SGHIR ${t.defa3Sghir}/1</span>
@@ -188,8 +186,8 @@ export function initCalculator(rootEl) {
     rootEl.querySelector("#calcReset")?.addEventListener("click", () => {
       state = {
         teams: [
-          { name: "TEAM A", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0 },
-          { name: "TEAM B", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0 },
+          { name: "FRIQ A", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0 },
+          { name: "FRIQ B", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0 },
         ],
         history: [],
         snapshots: [],

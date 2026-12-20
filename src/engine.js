@@ -261,8 +261,8 @@ export function createInitialGameState({
       eatenCount: 0,
     })),
     teams: [
-      { name: "TEAM A", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0, captured: [] },
-      { name: "TEAM B", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0, captured: [] },
+      { name: "FRIQ A", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0, captured: [] },
+      { name: "FRIQ B", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0, captured: [] },
     ],
     deck: [],
     table: [],
@@ -324,7 +324,7 @@ function awardPoints(state, teamIndex, { bount = 0, hbel = 0, reason, bonusType 
   if (hasWon(team)) {
     state.winnerTeam = teamIndex;
     state.phase = "GAME_OVER";
-    pushHistory(state, `${team.name} WINS THE MATCH!`, "win");
+    pushHistory(state, `${team.name} RBE7 L'MATSH!`, "win");
   }
   return true;
 }
@@ -349,7 +349,7 @@ export function startNewDeal(state) {
 
   pushHistory(
     state,
-    `DEAL ${state.dealNumber} STARTED — DEALER: ${state.players[state.dealerSeat].name.toUpperCase()}`,
+    `TWZI3A ${state.dealNumber} BDAT — LWZ3: ${state.players[state.dealerSeat].name.toUpperCase()}`,
     "deal"
   );
 
@@ -380,7 +380,7 @@ function dealRound(state) {
   // First ever round of the match (Deal 1, Round 1): Rondas, Double Rondas & Tringas do NOT count!
   const isFirstEverRound = state.dealNumber === 1 && state.roundIndex === 0;
   if (isFirstEverRound) {
-    pushHistory(state, "FIRST ROUND OF MATCH — RONDA & TRINGA DO NOT COUNT", "limit");
+    pushHistory(state, "AWEL JAWLA — RONDA O TRINGA MA KAYT7SBOUCH", "limit");
   } else {
     // Auto-detect hand bonuses for all 4 players
     for (let offset = 1; offset <= 4; offset++) {

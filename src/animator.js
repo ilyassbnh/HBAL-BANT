@@ -225,15 +225,15 @@ function triggerEventCallouts(events, actorName) {
   } else if (types.has("9A3A_12")) {
     showCallout("9A3A B 12!", `${actorName} · +1 7BEL`, "gold");
   } else if (types.has("9A3A_1")) {
-    showCallout("9A3A B 1!", `OPPONENT GETS +1 7BEL`, "danger");
+    showCallout("9A3A B 1!", `L'KHASM +1 7BEL`, "danger");
   } else if (types.has("NO_9A3A")) {
-    showCallout("NO 9A3A!", `OPPONENT GETS +1 7BEL`, "danger");
+    showCallout("MA KAYNACH 9A3A!", `L'KHASM +1 7BEL`, "danger");
   } else if (types.has("DERBA") && types.has("MISSA")) {
     showCallout("DERBA + MISSA!", `${actorName} · +2 BOUNT`, "gold");
   } else if (types.has("DERBA")) {
     showCallout("DERBA!", `${actorName} · +1 BOUNT`, "gold");
   } else if (types.has("MISSA")) {
-    showCallout("MISSA!", `${actorName} CLEARED TABLE · +1 BOUNT`, "emerald");
+    showCallout("MISSA!", `${actorName} KHWA L'TABLA · +1 BOUNT`, "emerald");
   }
 }
 
@@ -361,20 +361,20 @@ export function runMaklaCountAnimation({
     cancelled = true;
     timers.forEach(clearTimeout);
     if (myCountEl) {
-      myCountEl.textContent = `${myTeamName} (YOU): ${totalMy}${extrasMy > 0 ? ` (+${extrasMy} BOUNT)` : ""}`;
+      myCountEl.textContent = `${myTeamName} (NTA): ${totalMy}${extrasMy > 0 ? ` (+${extrasMy} BOUNT)` : ""}`;
       if (extrasMy > 0) myCountEl.classList.add("is-winner-count");
     }
     if (oppCountEl) {
       oppCountEl.textContent = `${oppTeamName}: ${totalOpp}${extrasOpp > 0 ? ` (+${extrasOpp} BOUNT)` : ""}`;
       if (extrasOpp > 0) oppCountEl.classList.add("is-winner-count");
     }
-    if (phaseEl) phaseEl.textContent = "COUNT COMPLETE · DECK PASSED";
+    if (phaseEl) phaseEl.textContent = "L'7SAB SALA · L'KARTA DAZET";
     [...myPiles, ...oppPiles].forEach((p) => p?.classList.add("is-gathered"));
     renderFinalExtras(mySpecialRow, myCaptured);
     renderFinalExtras(oppSpecialRow, oppCaptured);
     if (passBanner) {
       passBanner.classList.add("is-visible");
-      passBanner.textContent = `DECK PASSED TO NEXT DEALER: ${nextDealerName}`;
+      passBanner.textContent = `L'KARTA DAZET L'LWZ3: ${nextDealerName}`;
     }
     if (onComplete) onComplete();
   };
@@ -453,13 +453,13 @@ export function runMaklaCountAnimation({
         landFaceUpOnPile(myPiles, myPileCounts, pileIdx, card, num, isSpecial);
         if (myCountEl) {
           myCountEl.textContent = isSpecial
-            ? `${myTeamName} (YOU): ${num} (+${num - 20} BOUNT)`
-            : `${myTeamName} (YOU): ${num}`;
+            ? `${myTeamName} (NTA): ${num} (+${num - 20} BOUNT)`
+            : `${myTeamName} (NTA): ${num}`;
           if (isSpecial) myCountEl.classList.add("is-winner-count");
         }
         if (isSpecial) {
           if (phaseEl) {
-            phaseEl.textContent = `${myTeamName} ABOVE 20 — SPECIAL BOUNT CARDS!`;
+            phaseEl.textContent = `${myTeamName} FAWET 20 — BOUNTAT ZAYDIN!`;
             phaseEl.classList.add("is-gold");
           }
           if (mySpecialRow) {
@@ -495,7 +495,7 @@ export function runMaklaCountAnimation({
         }
         if (isSpecial) {
           if (phaseEl) {
-            phaseEl.textContent = `${oppTeamName} ABOVE 20 — SPECIAL BOUNT CARDS!`;
+            phaseEl.textContent = `${oppTeamName} FAWET 20 — BOUNTAT ZAYDIN!`;
             phaseEl.classList.add("is-gold");
           }
           if (oppSpecialRow) {
@@ -519,7 +519,7 @@ export function runMaklaCountAnimation({
 
   // Gather both teams' piles and pass the 40-card deck to the NEXT DEALER'S seat!
   later(() => {
-    if (phaseEl) phaseEl.textContent = "GATHERING DECK FOR NEXT DEALER...";
+    if (phaseEl) phaseEl.textContent = "L'KARTA KATJME3 L'LWZ3...";
     [...myPiles, ...oppPiles].forEach((p) => p?.classList.add("is-gathered"));
     sound.playDeckPass();
 
@@ -550,7 +550,7 @@ export function runMaklaCountAnimation({
   later(() => {
     if (passBanner) {
       passBanner.classList.add("is-visible");
-      passBanner.textContent = `DECK PASSED TO NEXT DEALER: ${nextDealerName}`;
+      passBanner.textContent = `L'KARTA DAZET L'LWZ3: ${nextDealerName}`;
     }
     if (onComplete) onComplete();
   }, endCountMs + Math.round(680 * speedMult));

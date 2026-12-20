@@ -121,10 +121,10 @@ function triggerEventAnimation(prevGame, game, mySeat, prevCardRects = new Map()
   const roundKey = `${game.dealNumber}-${game.roundIndex}`;
   if (appState.lastRoundKey !== roundKey) {
     appState.lastRoundKey = roundKey;
-    const dealerName = game.players[game.dealerSeat]?.name || "DEALER";
+    const dealerName = game.players[game.dealerSeat]?.name || "LWZ3";
     const cardsInRound = game.roundIndex === 0 ? 4 : 3;
     sound.playDealRound(cardsInRound);
-    showCallout(`ROUND ${game.roundIndex + 1} OF 3`, `${cardsInRound} CARDS EACH · DEALER: ${dealerName}`, "emerald");
+    showCallout(`JAWLA ${game.roundIndex + 1} MN 3`, `${cardsInRound} WARA9AT · LWZ3: ${dealerName}`, "emerald");
     // Stagger hand card entrance
     const handCards = document.querySelectorAll("#myHand .mcard");
     handCards.forEach((el, idx) => {
@@ -218,14 +218,14 @@ function getEventBannerText(game) {
   if (!game || !game.lastEvent) return "";
   const ev = game.lastEvent;
   if (ev.type === "ROUND_DEALT") {
-    const dealer = game.players[ev.dealerSeat]?.name || "DEALER";
+    const dealer = game.players[ev.dealerSeat]?.name || "LWZ3";
     const bonuses = ev.bonuses?.length
-      ? ` · BONUSES: ${ev.bonuses.map((b) => `${game.players[b.seat].name} (${b.label})`).join(", ")}`
+      ? ` · ${ev.bonuses.map((b) => `${game.players[b.seat].name} (${b.label})`).join(", ")}`
       : "";
-    return `ROUND ${ev.round}/3 DEALT BY ${dealer}${bonuses}`;
+    return `JAWLA ${ev.round}/3 — WZ3HA ${dealer}${bonuses}`;
   }
   if (ev.type === "PLAY") {
-    const actor = game.players[ev.seat]?.name || "PLAYER";
+    const actor = game.players[ev.seat]?.name || "L3AB";
     const tags = [];
     for (const sub of ev.events || []) {
       if (sub.type === "DERBA") tags.push("DERBA! +1 BOUNT");
@@ -233,13 +233,13 @@ function getEventBannerText(game) {
       else if (sub.type === "TWO_7BAL") tags.push("2 7BAL! +2 7BEL");
       else if (sub.type === "MISSA") tags.push("MISSA! +1 BOUNT");
       else if (sub.type === "9A3A_12") tags.push("9A3A B 12! +1 7BEL");
-      else if (sub.type === "9A3A_1") tags.push("9A3A B 1! OPP +1 7BEL");
-      else if (sub.type === "NO_9A3A") tags.push("NO 9A3A! OPP +1 7BEL");
+      else if (sub.type === "9A3A_1") tags.push("9A3A B 1! L'KHASM +1 7BEL");
+      else if (sub.type === "NO_9A3A") tags.push("MA KAYNACH 9A3A! L'KHASM +1 7BEL");
     }
     if (tags.length) return `${actor}: ${tags.join(" · ")}`;
     return ev.didCapture
-      ? `${actor} CAPTURED WITH ${ev.card.rank}`
-      : `${actor} PLAYED ${ev.card.rank}`;
+      ? `${actor} KLA B'${ev.card.rank}`
+      : `${actor} 7AT ${ev.card.rank}`;
   }
   return "";
 }
@@ -275,14 +275,14 @@ function render() {
 function renderWaitingRoom() {
   const filledCount = appState.seats.filter(Boolean).length;
   $("#waitRoomCode").textContent = appState.roomCode || "----";
-  $("#waitModePill").textContent = appState.mode === "local" ? "LOCAL 4-TAB ROOM" : "ONLINE ROOM";
-  $("#waitCount").textContent = `${filledCount} / 4 PLAYERS`;
+  $("#waitModePill").textContent = appState.mode === "local" ? "LOCAL (4 TABS)" : "ONLINE";
+  $("#waitCount").textContent = `${filledCount} / 4 L3ABA`;
 
   const seatLabels = [
-    { seat: 2, pos: "NORTH", team: "TEAM A" },
-    { seat: 3, pos: "WEST", team: "TEAM B" },
-    { seat: 1, pos: "EAST", team: "TEAM B" },
-    { seat: 0, pos: "SOUTH", team: "TEAM A" },
+    { seat: 2, pos: "NORTH", team: "FRIQ A" },
+    { seat: 3, pos: "WEST", team: "FRIQ B" },
+    { seat: 1, pos: "EAST", team: "FRIQ B" },
+    { seat: 0, pos: "SOUTH", team: "FRIQ A" },
   ];
 
   const grid = $("#seatDiagram");
@@ -296,25 +296,25 @@ function renderWaitingRoom() {
         if (canRemoveAi) {
           return `
             <button class="lobby-seat is-filled is-ai ${teamCls}" data-remove-ai="${seat}" data-pos="${pos.toLowerCase()}">
-              <span class="seat-team-tag">${team} · SEAT ${seat + 1}</span>
+              <span class="seat-team-tag">${team} · BLASA ${seat + 1}</span>
               <strong class="seat-player-name">${occ.name}</strong>
-              <span class="seat-sub">AI BOT · CLICK TO REMOVE</span>
+              <span class="seat-sub">BOT · BARK BACH T7EYDO</span>
             </button>
           `;
         }
         return `
           <div class="lobby-seat is-filled ${occ.isAI ? "is-ai" : ""} ${teamCls} ${isMe ? "is-me" : ""}" data-pos="${pos.toLowerCase()}">
-            <span class="seat-team-tag">${team} · SEAT ${seat + 1}</span>
-            <strong class="seat-player-name">${occ.name}${isMe ? " (YOU)" : ""}</strong>
-            <span class="seat-sub">${occ.isHost ? "HOST" : occ.isAI ? "AI BOT" : "READY"}</span>
+            <span class="seat-team-tag">${team} · BLASA ${seat + 1}</span>
+            <strong class="seat-player-name">${occ.name}${isMe ? " (NTA)" : ""}</strong>
+            <span class="seat-sub">${occ.isHost ? "SA7EB L'BIT" : occ.isAI ? "BOT" : "WAJED"}</span>
           </div>
         `;
       }
       return `
         <button class="lobby-seat is-open ${teamCls}" data-seat="${seat}" data-pos="${pos.toLowerCase()}">
-          <span class="seat-team-tag">${team} · SEAT ${seat + 1}</span>
-          <strong class="seat-player-name">OPEN SEAT</strong>
-          <span class="seat-sub">CLICK TO SIT HERE</span>
+          <span class="seat-team-tag">${team} · BLASA ${seat + 1}</span>
+          <strong class="seat-player-name">BLASA KHAWYA</strong>
+          <span class="seat-sub">BARK BACH TGLS HNA</span>
         </button>
       `;
     })
@@ -343,7 +343,7 @@ function renderWaitingRoom() {
   if (appState.isHost) {
     startBtn.style.display = "inline-flex";
     startBtn.disabled = filledCount < 4;
-    startBtn.textContent = filledCount < 4 ? `WAITING FOR ${4 - filledCount} MORE...` : "START 2V2 MATCH";
+    startBtn.textContent = filledCount < 4 ? `BA9I ${4 - filledCount} L3ABA...` : "BDA L'MATSH 2V2";
   } else {
     startBtn.style.display = "none";
   }
@@ -357,25 +357,28 @@ function renderGameTable() {
   const myPlayer = g.players[southSeat];
   const isMyTurn = g.phase === "PLAYING" && g.currentSeat === southSeat;
 
-  // Center meta strip (minimalist)
+  // Center meta strip (minimalist Darija)
   const dealerName = g.players[g.dealerSeat]?.name || "";
   const turnName = g.players[g.currentSeat]?.name || "";
-  $("#metaDeal").textContent = `R${g.roundIndex + 1}/3`;
+  $("#metaDeal").textContent = `J${g.roundIndex + 1}/3`;
   $("#metaDealer").textContent = `D: ${dealerName}`;
   $("#metaTurn").textContent =
     g.phase === "PLAYING"
       ? isMyTurn
-        ? "YOUR TURN"
+        ? "DOWREK"
         : turnName
       : g.phase === "DEAL_SUMMARY"
-      ? "COUNT"
-      : "END";
+      ? "L'7SAB"
+      : "SALA";
   $("#metaTurn").classList.toggle("is-my-turn", isMyTurn);
 
   // Chain badge
   const chainEl = $("#chainBadge");
   if (g.chain && g.chain.count >= 2) {
-    const label = g.chain.count === 2 ? `CHAIN ${g.chain.rank} ×2 (DERBA — NEXT = 7BEL!)` : `CHAIN ${g.chain.rank} ×3 (7BEL — NEXT = 2 7BAL!)`;
+    const label =
+      g.chain.count === 2
+        ? `DERBA ${g.chain.rank} — LI TAB3 = 7BEL!`
+        : `7BEL ${g.chain.rank} — LI TAB3 = 2 7BAL!`;
     chainEl.textContent = label;
     chainEl.style.display = "inline-flex";
   } else {
@@ -426,10 +429,10 @@ function renderGameTable() {
   const renderTokenPileHTML = (team, label, teamCls, trayId, seedOffset) => {
     const hasBank = team.defa3Sghir > 0 || team.defa3Kbir > 0;
     return `
-      <div class="token-tray ${teamCls}" id="${trayId}" title="${label}: ${team.bount} Rocks, ${team.hbel} Sticks">
+      <div class="token-tray ${teamCls}" id="${trayId}" title="${label}: ${team.bount} Bount, ${team.hbel} 7bel">
         <div class="token-tray-head">
           <span class="token-tray-title">${label}</span>
-          ${team.endgameLimit ? `<span class="hud-limit-tag">LIMIT (${team.bountsToWin})</span>` : ""}
+          ${team.endgameLimit ? `<span class="hud-limit-tag">7ADD (${team.bountsToWin})</span>` : ""}
         </div>
         <div class="token-scatter">${renderMessyPieces(Math.min(8, team.bount), Math.min(6, team.hbel), seedOffset)}</div>
         ${
@@ -449,9 +452,9 @@ function renderGameTable() {
   const remRocks = Math.max(0, 8 - g.teams[0].bount - g.teams[1].bount);
   const remSticks = Math.max(0, 6 - g.teams[0].hbel - g.teams[1].hbel);
   const bankTrayHTML = `
-    <div class="token-tray is-bank" id="bankTray" title="Bank Pool: ${remRocks}/8 Rocks & ${remSticks}/6 Sticks">
+    <div class="token-tray is-bank" id="bankTray" title="L'Banka: ${remRocks}/8 7jar o ${remSticks}/6 3wad">
       <div class="token-tray-head">
-        <span class="token-tray-title">BANK</span>
+        <span class="token-tray-title">L'BANKA</span>
       </div>
       <div class="token-scatter is-bank-scatter">${renderMessyPieces(remRocks, remSticks, 3)}</div>
     </div>
@@ -603,6 +606,13 @@ function renderGameTable() {
           )
           .join("");
 
+      const qaaLabel =
+        ds.qaaResult === "NO 9A3A"
+          ? "MA KAYNACH 9A3A"
+          : ds.qaaResult === "NORMAL"
+          ? "3ADI"
+          : ds.qaaResult;
+
       tableEl.classList.add("is-counting");
       tableEl.innerHTML = `
         <div class="felt-count-stage">
@@ -610,7 +620,7 @@ function renderGameTable() {
           <div class="team-count-zone ${oppCls}" id="oppZone">
             <div class="zone-head">
               <span id="maklaCountOpp" class="team-live-pill ${oppCls}">${oppTeamName}: 0</span>
-              <span class="zone-tag">OPPONENT SIDE</span>
+              <span class="zone-tag">JIHT L'KHASM</span>
             </div>
             <div class="felt-row-4">${renderPileRow("opp")}</div>
             <div id="oppSpecialCards" class="makla-special-cards"></div>
@@ -618,11 +628,11 @@ function renderGameTable() {
 
           <!-- CENTER STATUS & ACTION STRIP -->
           <div class="felt-mid-strip">
-            <span class="felt-qaa-pill">9A3A: ${ds.qaaResult}</span>
-            <span id="maklaPhaseLabel" class="makla-phase">EACH TEAM COUNTS FACE-UP ON ITS SIDE...</span>
+            <span class="felt-qaa-pill">9A3A: ${qaaLabel}</span>
+            <span id="maklaPhaseLabel" class="makla-phase">KOL FRIQ KAY7SEB GDDAMO...</span>
             <div class="felt-count-actions">
-              <button class="btn btn-ghost" id="skipCountBtn">SKIP</button>
-              <button class="btn btn-primary" id="nextDealBtn" disabled>COUNTING...</button>
+              <button class="btn btn-ghost" id="skipCountBtn">FAWT</button>
+              <button class="btn btn-primary" id="nextDealBtn" disabled>KAY7SEB...</button>
             </div>
           </div>
           <div id="deckPassBanner" class="deck-pass-banner"></div>
@@ -630,8 +640,8 @@ function renderGameTable() {
           <!-- YOUR TEAM COUNTING ZONE (IN FRONT OF YOU) -->
           <div class="team-count-zone ${myCls}" id="myZone">
             <div class="zone-head">
-              <span id="maklaCountMy" class="team-live-pill ${myCls}">${myTeamName} (YOU): 0</span>
-              <span class="zone-tag">YOUR SIDE</span>
+              <span id="maklaCountMy" class="team-live-pill ${myCls}">${myTeamName} (NTA): 0</span>
+              <span class="zone-tag">JIHTEK</span>
             </div>
             <div class="felt-row-4">${renderPileRow("my")}</div>
             <div id="mySpecialCards" class="makla-special-cards"></div>
@@ -644,7 +654,7 @@ function renderGameTable() {
       const enableNext = () => {
         if (nextBtn) {
           nextBtn.disabled = false;
-          nextBtn.textContent = `START DEAL ${ds.dealNumber + 1}`;
+          nextBtn.textContent = `BDA TWZI3A ${ds.dealNumber + 1}`;
         }
         if (skipBtn) skipBtn.style.display = "none";
       };
@@ -675,7 +685,7 @@ function renderGameTable() {
     tableEl.classList.remove("is-counting");
     if (g.table.length === 0) {
       appState.tableSlots.fill(null);
-      setIfChanged("#tableCards", tableEl, `<div class="table-empty">TABLE IS EMPTY</div>`);
+      setIfChanged("#tableCards", tableEl, `<div class="table-empty">L'TABLA KHAWYA</div>`);
     } else {
       // Sync fixed table slots so existing cards NEVER move until eaten!
       const liveMap = new Map(g.table.map((c) => [c.id, c]));
@@ -720,7 +730,7 @@ function renderGameTable() {
     g.dealerSeat === southSeat
       ? renderDealerDeckHTML(g.deckCount)
       : renderEatenPileHTML(southSeat, myPlayer.eatenCount || 0);
-  const myDisplayName = myPlayer.name.toUpperCase() === "YOU" ? "YOU" : `${myPlayer.name} (YOU)`;
+  const myDisplayName = myPlayer.name.toUpperCase() === "NTA" ? "NTA" : `${myPlayer.name} (NTA)`;
 
   $("#seatSouthInfo").innerHTML = `
     <div class="south-header-row">
@@ -780,9 +790,9 @@ function renderGameTable() {
     const histEl = $("#gameHistoryList");
     const histHTML = g.history.length
       ? g.history
-          .map((h) => `<div class="log-row log-${h.cls || "std"}"><span>D${h.deal}·R${h.round} ${h.text}</span></div>`)
+          .map((h) => `<div class="log-row log-${h.cls || "std"}"><span>T${h.deal}·J${h.round} ${h.text}</span></div>`)
           .join("")
-      : `<div class="muted">NO EVENTS YET</div>`;
+      : `<div class="muted">MA KAYN WALO DABA</div>`;
     setIfChanged("#gameHistoryList", histEl, histHTML);
   }
 
@@ -794,15 +804,15 @@ function renderGameTable() {
     overlay.style.display = "flex";
     overlay.innerHTML = `
       <div class="modal-card is-win">
-        <h3>${winTeam.name} WINS THE MATCH!</h3>
-        <p class="modal-sub">2 BATCHES BANKED (DEFA3 SGHIR + DEFA3 KBIR)</p>
+        <h3>${winTeam.name} RBE7 L'MATSH!</h3>
+        <p class="modal-sub">2 DEFA3AT F'L'BANKA (DEFA3 SGHIR + DEFA3 KBIR)</p>
         <div class="summary-grid">
-          <div class="summary-row"><span>TEAM A TOTAL</span><strong>${g.teams[0].totalPoints} PTS</strong></div>
-          <div class="summary-row"><span>TEAM B TOTAL</span><strong>${g.teams[1].totalPoints} PTS</strong></div>
+          <div class="summary-row"><span>${g.teams[0].name}</span><strong>${g.teams[0].totalPoints} NO9TA</strong></div>
+          <div class="summary-row"><span>${g.teams[1].name}</span><strong>${g.teams[1].totalPoints} NO9TA</strong></div>
         </div>
         <div class="modal-actions">
-          ${appState.isHost ? `<button class="btn btn-primary" id="newMatchBtn">PLAY NEW MATCH</button>` : `<span class="muted">WAITING FOR HOST TO START NEW MATCH...</span>`}
-          <button class="btn btn-ghost" id="leaveAfterWinBtn">LEAVE ROOM</button>
+          ${appState.isHost ? `<button class="btn btn-primary" id="newMatchBtn">MATSH JDID</button>` : `<span class="muted">TSENA SA7EB L'BIT YBDA MATSH JDID...</span>`}
+          <button class="btn btn-ghost" id="leaveAfterWinBtn">KHROJ</button>
         </div>
       </div>
     `;
@@ -875,7 +885,7 @@ function init() {
   // Solo vs AI
   $("#soloAiBtn").addEventListener("click", () => {
     sound.unlock();
-    const name = $("#playerNameInput").value.trim() || "YOU";
+    const name = $("#playerNameInput").value.trim() || "NTA";
     room.startSoloVsAI({ playerName: name });
   });
 
@@ -888,7 +898,7 @@ function init() {
   // Create room
   $("#createRoomBtn").addEventListener("click", () => {
     sound.unlock();
-    const name = $("#playerNameInput").value.trim() || "PLAYER 1";
+    const name = $("#playerNameInput").value.trim() || "L3AB 1";
     const mode = $("#modeSelect").value;
     room.createRoom({ playerName: name, mode });
   });
@@ -896,7 +906,7 @@ function init() {
   // Join room
   $("#joinRoomBtn").addEventListener("click", () => {
     sound.unlock();
-    const name = $("#playerNameInput").value.trim() || "PLAYER";
+    const name = $("#playerNameInput").value.trim() || "L3AB";
     const code = $("#joinCodeInput").value.trim().toUpperCase();
     const mode = $("#modeSelect").value;
     room.joinRoom({ roomCode: code, playerName: name, mode });
@@ -910,9 +920,9 @@ function init() {
     else url.searchParams.delete("mode");
     try {
       await navigator.clipboard.writeText(url.toString());
-      appState.statusMsg = "INVITE LINK COPIED!";
+      appState.statusMsg = "LIEN TNSAKH! SIFTTO L'S7ABEK";
     } catch {
-      appState.statusMsg = `SHARE CODE: ${appState.roomCode}`;
+      appState.statusMsg = `CODE D'LBIT: ${appState.roomCode}`;
     }
     renderStatus();
   });
@@ -950,7 +960,7 @@ function init() {
   // Sound toggle
   $("#muteBtn").addEventListener("click", () => {
     const muted = sound.toggleMute();
-    $("#muteBtn").textContent = muted ? "MUTE" : "SFX";
+    $("#muteBtn").textContent = muted ? "SAKT" : "SOWT";
   });
 
   // Speed toggle

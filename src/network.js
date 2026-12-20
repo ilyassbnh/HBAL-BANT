@@ -106,16 +106,16 @@ export class RoomManager {
     }
 
     if (typeof window.Peer !== "function") {
-      this.cb.onError("Online multiplayer library (PeerJS) failed to load. Try Local 4-Tab mode or refresh.");
+      this.cb.onError("Mochkil f'internet (PeerJS). Jreb Local 4-Tabs awla 3awed l'page.");
       return;
     }
 
-    this.cb.onStatus(`CREATING ONLINE ROOM ${this.roomCode}...`);
+    this.cb.onStatus(`KAYSAWEB L'BIT ${this.roomCode}...`);
     const peerId = PEER_PREFIX + this.roomCode;
     this.peer = new window.Peer(peerId, { debug: 1 });
 
     this.peer.on("open", () => {
-      this.cb.onStatus(`ONLINE ROOM ${this.roomCode} READY`);
+      this.cb.onStatus(`L'BIT ${this.roomCode} WAJED`);
       this._emitLobby();
     });
 
@@ -156,7 +156,7 @@ export class RoomManager {
       if (msg.to && msg.to !== "HOST") return;
       this._handleHostMessage(msg);
     };
-    this.cb.onStatus(`LOCAL 4-TAB ROOM ${this.roomCode} READY`);
+    this.cb.onStatus(`L'BIT LOCAL ${this.roomCode} WAJED`);
     this._emitLobby();
   }
 
@@ -165,7 +165,7 @@ export class RoomManager {
     this.destroy();
     const code = (roomCode || "").trim().toUpperCase();
     if (code.length < 3) {
-      this.cb.onError("Please enter a valid room code.");
+      this.cb.onError("Dkhel code d'lbit s7i7.");
       return;
     }
 
@@ -347,7 +347,7 @@ export class RoomManager {
   startGame() {
     if (!this.isHost) return;
     if (this.seats.some((s) => !s)) {
-      this.cb.onError("All 4 seats must be filled before starting.");
+      this.cb.onError("Khassek 4 l3aba bash tbda l'matsh.");
       return;
     }
     const names = this.seats.map((s) => s.name);
@@ -396,12 +396,12 @@ export class RoomManager {
       let seatIdx = this.seats.findIndex((s) => s && s.clientId === msg.clientId);
       if (seatIdx === -1) {
         if (this.gameState) {
-          this._sendToGuest(msg.clientId, { type: "ERROR", message: "Game already in progress." });
+          this._sendToGuest(msg.clientId, { type: "ERROR", message: "L'matsh bda deja." });
           return;
         }
         seatIdx = this.seats.findIndex((s) => s === null);
         if (seatIdx === -1) {
-          this._sendToGuest(msg.clientId, { type: "ERROR", message: "Room is full (4/4 players)." });
+          this._sendToGuest(msg.clientId, { type: "ERROR", message: "L'bit 3amer (4/4 l3aba)." });
           return;
         }
         this.seats[seatIdx] = {

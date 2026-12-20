@@ -518,7 +518,7 @@ export function playCard(state, seat, cardId) {
     state.players.every((p) => p.hand.length === 0);
 
   const capturedFromTable = getCapturePreview(state.table, card);
-  const didCapture = capturedFromTable.length > 0;
+  let didCapture = capturedFromTable.length > 0;
   const events = [];
 
   if (didCapture) {
@@ -537,37 +537,31 @@ export function playCard(state, seat, cardId) {
       captured: capturedFromTable,
     });
 
-    // Check Hit Chain: Derba (2nd), 2 7bal (4th)
-    if (state.chain && state.chain.rank === card.rank) {
-      if (state.chain.count === 1) {
-        // 2nd card of same rank in a row (direct hit on card left on table) -> DERBA!
-        state.chain = { rank: card.rank, count: 2, lastSeat: seat };
-        events.push({ type: "DERBA", seat, team: teamIdx, rank: card.rank });
-        awardPoints(state, teamIdx, {
-          bount: 1,
-          reason: `DERBA (${player.name.toUpperCase()} HIT ${card.rank}) +1 BOUNT`,
-          cls: "derba",
-        });
+    // Check Hit Chain: Derba (2nd)
+    if (state.chain && state.chain.rank === card.rank && state.chain.count === 1) {
+      // 2nd card of same rank in a row (direct hit on card left on table) -> DERBA!
+      const hitCard = capturedFromTable[0];
+      state.chain = {
+        rank: card.rank,
+        count: 2,
+        lastSeat: seat,
+        lastTeam: teamIdx,
+        cardIds: [hitCard.id, card.id],
+      };
+      events.push({ type: "DERBA", seat, team: teamIdx, rank: card.rank });
+      awardPoints(state, teamIdx, {
+        bount: 1,
+        reason: `DERBA (${player.name.toUpperCase()} HIT ${card.rank}) +1 BOUNT`,
+        cls: "derba",
+      });
 
-        // Check tied-Ronda direct hit steal!
-        if (
-          state.tiedRondaRank === card.rank &&
-          state.tiedRondaStealTeam === null &&
-          teamOfSeat(state.chain.lastSeat) !== teamOfSeat((seat + 3) % 4)
-        ) {
-          state.tiedRondaStealTeam = teamIdx;
-        }
-      } else if (state.chain.count === 3) {
-        // 4th card of same rank in a row -> 2 7BAL!
-        state.chain = null; // all 4 copies played
-        events.push({ type: "TWO_7BAL", seat, team: teamIdx, rank: card.rank });
-        awardPoints(state, teamIdx, {
-          hbel: 2,
-          reason: `2 7BAL (${player.name.toUpperCase()} 4TH ${card.rank} IN A ROW) +2 7BEL`,
-          cls: "hbel",
-        });
-      } else {
-        state.chain = null;
+      // Check tied-Ronda direct hit steal!
+      if (
+        state.tiedRondaRank === card.rank &&
+        state.tiedRondaStealTeam === null &&
+        teamOfSeat(state.chain.lastSeat) !== teamOfSeat((seat + 3) % 4)
+      ) {
+        state.tiedRondaStealTeam = teamIdx;
       }
     } else {
       // Captured a card that was NOT just placed on the immediately previous turn -> no chain started
@@ -584,14 +578,40 @@ export function playCard(state, seat, cardId) {
         cls: "missa",
       });
     }
-  } else {
-    // Card placed on table
-    state.table.push(card);
-    events.push({ type: "DROP", seat, card });
+  } else if (state.chain && state.chain.rank === card.rank && (state.chain.count === 2 || state.chain.count === 3)) {
+    // Direct hit on a Derba (3rd card -> 7BEL) or on a 7bel (4th card -> 2 7BAL)!
+    // The final hitter takes the hit cards from the previous hitter's captured pile + their own played card!
+    didCapture = true;
+    const prevTeam = state.chain.lastTeam;
+    const stealSet = new Set(state.chain.cardIds || []);
+    const stolenCards = [];
+    if (prevTeam !== undefined && prevTeam !== null) {
+      const remaining = [];
+      for (const c of state.teams[prevTeam].captured) {
+        if (stealSet.has(c.id)) stolenCards.push(c);
+        else remaining.push(c);
+      }
+      state.teams[prevTeam].captured = remaining;
+    }
+    state.teams[teamIdx].captured.push(...stolenCards, card);
+    state.lastCapturerSeat = seat;
 
-    // Check if this is the 3rd card in a hit chain (after a Derba) -> 7BEL!
-    if (state.chain && state.chain.rank === card.rank && state.chain.count === 2) {
-      state.chain = { rank: card.rank, count: 3, lastSeat: seat };
+    events.push({
+      type: "CAPTURE",
+      seat,
+      card,
+      captured: stolenCards,
+    });
+
+    if (state.chain.count === 2) {
+      // 3rd card of same rank in a row -> 7BEL (+1 7bel)
+      state.chain = {
+        rank: card.rank,
+        count: 3,
+        lastSeat: seat,
+        lastTeam: teamIdx,
+        cardIds: [...stolenCards.map((c) => c.id), card.id],
+      };
       events.push({ type: "7BEL", seat, team: teamIdx, rank: card.rank });
       awardPoints(state, teamIdx, {
         hbel: 1,
@@ -599,9 +619,26 @@ export function playCard(state, seat, cardId) {
         cls: "hbel",
       });
     } else {
-      // Fresh potential Derba target sitting on table
-      state.chain = { rank: card.rank, count: 1, lastSeat: seat };
+      // 4th card of same rank in a row -> 2 7BAL (+2 7bel)
+      state.chain = null; // all 4 copies played
+      events.push({ type: "TWO_7BAL", seat, team: teamIdx, rank: card.rank });
+      awardPoints(state, teamIdx, {
+        hbel: 2,
+        reason: `2 7BAL (${player.name.toUpperCase()} 4TH ${card.rank} IN A ROW) +2 7BEL`,
+        cls: "hbel",
+      });
     }
+  } else {
+    // Normal drop onto table (fresh potential Derba target)
+    state.table.push(card);
+    events.push({ type: "DROP", seat, card });
+    state.chain = {
+      rank: card.rank,
+      count: 1,
+      lastSeat: seat,
+      lastTeam: teamIdx,
+      cardIds: [card.id],
+    };
   }
 
   // Check if the game already ended mid-turn

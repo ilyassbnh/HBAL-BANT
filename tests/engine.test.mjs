@@ -174,15 +174,19 @@ test("6. Hit Chain: Card 1 drop -> Card 2 Derba (+1 bount) -> Card 3 7bel (+1 7b
   assert.equal(s.teams[0].bount, 2); // 1 Derba + 1 Missa
   assert.equal(s.chain.count, 2);
 
-  // Seat 3 (Team B) plays 3rd 5 -> 7BEL (+1 7bel)
+  // Seat 3 (Team B) plays 3rd 5 -> 7BEL (+1 7bel) AND steals the hit 5s into Team B's pile!
   playCard(s, 3, "choubada-5");
   assert.equal(s.teams[1].hbel, 1);
+  assert.equal(s.teams[1].captured.length, 3);
+  assert.equal(s.teams[0].captured.length, 0);
   assert.equal(s.chain.count, 3);
 
-  // Seat 0 (Team A) plays 4th 5 -> 2 7BAL (+2 7bel) + MISSA (+1 bount)
+  // Seat 0 (Team A) plays 4th 5 -> 2 7BAL (+2 7bel) AND takes all 4 hit 5s into Team A's pile!
   playCard(s, 0, "zrawet-5");
   assert.equal(s.teams[0].hbel, 2);
-  assert.equal(s.teams[0].bount, 3); // previous 2 + 1 Missa
+  assert.equal(s.teams[0].captured.length, 4);
+  assert.equal(s.teams[1].captured.length, 0);
+  assert.equal(s.teams[0].bount, 2); // previous 1 Derba + 1 Missa (no extra Missa on chain steal)
   assert.equal(s.chain, null);
 });
 

@@ -432,6 +432,16 @@ function renderGameTable() {
     </div>
   `;
 
+  // Helper to build natural fan transform for N cards in a hand
+  const fanStyle = (idx, total, maxAngle = 10, maxArch = 7) => {
+    if (total <= 1) return "";
+    const mid = (total - 1) / 2;
+    const norm = (idx - mid) / mid; // -1 .. +1
+    const rot = (norm * maxAngle).toFixed(1);
+    const archY = Math.round(norm * norm * maxArch);
+    return `--fan-rot:${rot}deg;--fan-y:${archY}px;`;
+  };
+
   // Render opponent & partner seats (North, West, East)
   const renderOtherSeat = (elSelector, seatIdx, orientation, extraTrayHTML = "") => {
     const p = g.players[seatIdx];
@@ -442,11 +452,17 @@ function renderGameTable() {
     const teamCls = p.team === 0 ? "team-a" : "team-b";
     const roleLabel = seatIdx === northSeat ? "PARTNER" : "OPPONENT";
 
-    const backs = Array.from({ length: p.handCount }, () => renderCardBackHTML({ compact: true })).join("");
+    const backs = Array.from({ length: p.handCount }, (_, idx) =>
+      renderCardBackHTML({
+        compact: true,
+        style: fanStyle(idx, p.handCount, 12, 5),
+      })
+    ).join("");
 
     $(elSelector).innerHTML = `
       <div class="seat-plate ${teamCls} ${isTurn ? "is-active-turn" : ""}">
         <div class="seat-plate-row">
+          <span class="team-dot ${teamCls}"></span>
           <span class="seat-name">${p.name}</span>
           <span class="seat-role">${roleLabel}</span>
           ${isDealer ? `<span class="dealer-chip">D</span>` : ""}
@@ -455,7 +471,7 @@ function renderGameTable() {
         </div>
         ${bonus ? `<div class="bonus-chip">${bonus.label}</div>` : ""}
       </div>
-      <div class="other-hand is-${orientation}">${backs}</div>
+      <div class="other-hand is-fanned is-${orientation}">${backs}</div>
       ${extraTrayHTML}
     `;
   };
@@ -601,6 +617,7 @@ function renderGameTable() {
     <div class="south-header-row">
       <div class="seat-plate ${myTeamCls} ${isMyTurn ? "is-active-turn" : ""}">
         <div class="seat-plate-row">
+          <span class="team-dot ${myTeamCls}"></span>
           <span class="seat-name">${myPlayer.name} (YOU)</span>
           <span class="seat-role">${myPlayer.team === 0 ? "TEAM A" : "TEAM B"}</span>
           ${g.dealerSeat === southSeat ? `<span class="dealer-chip">DEALER</span>` : ""}
@@ -616,11 +633,13 @@ function renderGameTable() {
   `;
 
   const myHandEl = $("#myHand");
-  myHandEl.innerHTML = (myPlayer.hand || [])
-    .map((card) =>
+  const myCards = myPlayer.hand || [];
+  myHandEl.innerHTML = myCards
+    .map((card, idx) =>
       renderCardHTML(card, {
         playable: isMyTurn,
         selected: appState.hoveredCardId === card.id,
+        style: fanStyle(idx, myCards.length, 10, 8),
       })
     )
     .join("");

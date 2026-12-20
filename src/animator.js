@@ -60,25 +60,16 @@ export function showCallout(title, subtitle = "", tone = "gold") {
 }
 
 /**
- * Animate a played card flying from the acting player's seat to the table,
- * and if it captured cards, briefly display the matched cards then sweep them
- * to the capturing team's scoreboard!
- *
- * @param {object} opts
- * @param {number} opts.relativePos - 0 (South), 1 (East), 2 (North), 3 (West)
- * @param {object} opts.card - played card object
- * @param {boolean} opts.didCapture
- * @param {Array} opts.capturedCards - table cards captured
- * @param {number} opts.actorSeat - absolute seat 0..3
- * @param {Array} opts.events - engine events array
- * @param {string} opts.actorName
- * @param {number} opts.speedMult - 1 (normal) or 0.6 (fast)
+ * Fast, GPU-only card play animation:
+ * - Normal drop: animates the real rendered card directly from the player's seat into its exact final slot (no middle detour, no clone).
+ * - Eat / Direct Hit: keeps the eaten card(s) at their exact table position, lands the played card directly above/on top of the eaten card, then sweeps them cleanly to the capturing player!
  */
 export function animatePlayMove({
   relativePos,
   card,
   didCapture,
   capturedCards = [],
+  prevCardRects = new Map(),
   actorSeat,
   events = [],
   actorName = "",
@@ -89,98 +80,96 @@ export function animatePlayMove({
     return;
   }
 
-  const layer = getFxLayer();
   const fromEl = document.querySelector(SEAT_SELECTORS[relativePos] || "#tableCards");
-  const tableEl = document.querySelector("#tableCards");
   const from = getCenterRect(fromEl);
-  const to = getCenterRect(tableEl);
 
-  const flightMs = Math.round(380 * speedMult);
-  const holdMs = Math.round(460 * speedMult);
-  const sweepMs = Math.round(420 * speedMult);
+  // 1. NORMAL DROP: animate the real DOM card straight from seat -> its exact table slot!
+  if (!didCapture) {
+    const realCardEl = document.querySelector(`#tableCards .mcard[data-card-id="${card.id}"]`);
+    if (realCardEl) {
+      const to = getCenterRect(realCardEl);
+      const dx = from.x - to.x;
+      const dy = from.y - to.y;
+      realCardEl.animate(
+        [
+          { transform: `translate(${dx}px, ${dy}px) scale(0.82)`, opacity: 0.75 },
+          { transform: "translate(0, 0) scale(1)", opacity: 1 },
+        ],
+        { duration: Math.round(250 * speedMult), easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+      );
+    }
+    triggerEventCallouts(events, actorName);
+    return;
+  }
 
-  // 1. Fly the played card from seat -> center table
-  const playedEl = createFlyingCardEl(card, from.x, from.y, didCapture ? "fx-capture-glow" : "");
+  // 2. EAT / DIRECT HIT: place played card directly ABOVE the eaten card at its exact table spot!
+  const layer = getFxLayer();
+  const tableEl = document.querySelector("#tableCards");
+  const tableCenter = getCenterRect(tableEl);
+
+  const flightMs = Math.round(230 * speedMult);
+  const holdMs = Math.round(350 * speedMult);
+  const sweepMs = Math.round(290 * speedMult);
+
+  // Determine exact position of each eaten card (from pre-render snapshot, or table center for 7bel/2 7bal chain steal)
+  const eatenClones = capturedCards.map((c, idx) => {
+    const r = prevCardRects.get(c.id);
+    const cx = r ? r.left + r.width / 2 : tableCenter.x + (idx - (capturedCards.length - 1) / 2) * 34;
+    const cy = r ? r.top + r.height / 2 : tableCenter.y;
+    const el = createFlyingCardEl(c, cx, cy, "fx-capture-glow");
+    layer.appendChild(el);
+    return { el, cx, cy };
+  });
+
+  // Target spot for the played card = directly above/on top of the primary eaten card!
+  const primary = eatenClones[0] || { cx: tableCenter.x, cy: tableCenter.y };
+  const landX = primary.cx;
+  const landY = primary.cy - 12;
+
+  const playedEl = createFlyingCardEl(card, from.x, from.y, "fx-capture-glow");
   layer.appendChild(playedEl);
 
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
+  const dx = landX - from.x;
+  const dy = landY - from.y;
 
   const flyAnim = playedEl.animate(
     [
-      { transform: "translate(-50%, -50%) scale(0.72) rotate(-6deg)", opacity: 0.7 },
-      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1.06) rotate(0deg)`, opacity: 1 },
+      { transform: "translate(-50%, -50%) scale(0.8)", opacity: 0.8 },
+      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1.04) rotate(5deg)`, opacity: 1 },
     ],
     { duration: flightMs, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" }
   );
 
   flyAnim.onfinish = () => {
-    if (!didCapture) {
-      // Gently fade out the overlay clone now that the real table card is visible
-      const settle = playedEl.animate(
-        [
-          { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1.04)`, opacity: 1 },
-          { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1)`, opacity: 0 },
-        ],
-        { duration: Math.round(180 * speedMult), fill: "forwards" }
-      );
-      settle.onfinish = () => playedEl.remove();
-      triggerEventCallouts(events, actorName);
-      return;
-    }
-
-    // CAPTURE! Show played card + captured table cards fanned in center, then sweep to team HUD!
-    playedEl.remove();
-    const teamIdx = teamOfSeat(actorSeat);
-    const hudTarget = document.querySelector(teamIdx === 0 ? ".hud-team-a" : ".hud-team-b");
-    const dest = getCenterRect(hudTarget);
-
-    const group = [card, ...capturedCards];
-    const spacing = Math.min(68, 280 / Math.max(1, group.length));
-    const startOffset = -((group.length - 1) * spacing) / 2;
-
-    const clones = group.map((c, idx) => {
-      const cx = to.x + startOffset + idx * spacing;
-      const cy = to.y;
-      const el = createFlyingCardEl(c, cx, cy, "fx-capture-glow");
-      layer.appendChild(el);
-      return { el, cx, cy };
-    });
-
-    // Trigger callouts right as the capture highlights!
     triggerEventCallouts(events, actorName);
 
-    // Hold so the player clearly sees which cards were eaten, then sweep to scoreboard
+    // Brief beat so the player clearly sees the card sitting on top of what it ate, then sweep to capturing seat
     setTimeout(() => {
-      clones.forEach(({ el, cx, cy }, idx) => {
+      const dest = from; // Sweep to the capturing player's seat!
+      const allClones = [
+        { el: playedEl, cx: landX, cy: landY, isPlayed: true },
+        ...eatenClones,
+      ];
+
+      allClones.forEach(({ el, cx, cy, isPlayed }) => {
         const sdx = dest.x - cx;
         const sdy = dest.y - cy;
+        const startTransform = isPlayed
+          ? `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1.04) rotate(5deg)`
+          : "translate(-50%, -50%) scale(1)";
+        const endTransform = isPlayed
+          ? `translate(calc(-50% + ${dx + sdx}px), calc(-50% + ${dy + sdy}px)) scale(0.45)`
+          : `translate(calc(-50% + ${sdx}px), calc(-50% + ${sdy}px)) scale(0.45)`;
+
         const a = el.animate(
           [
-            { transform: "translate(-50%, -50%) scale(1.04)", opacity: 1 },
-            { transform: `translate(calc(-50% + ${sdx}px), calc(-50% + ${sdy}px)) scale(0.35)`, opacity: 0.15 },
+            { transform: startTransform, opacity: 1 },
+            { transform: endTransform, opacity: 0 },
           ],
-          {
-            duration: sweepMs,
-            delay: idx * 35,
-            easing: "cubic-bezier(0.4, 0, 0.2, 1)",
-            fill: "forwards",
-          }
+          { duration: sweepMs, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" }
         );
         a.onfinish = () => el.remove();
       });
-
-      // Pop the team HUD card counter
-      if (hudTarget) {
-        hudTarget.animate(
-          [
-            { transform: "scale(1)" },
-            { transform: "scale(1.06)" },
-            { transform: "scale(1)" },
-          ],
-          { duration: 280, easing: "ease-out" }
-        );
-      }
     }, holdMs);
   };
 }

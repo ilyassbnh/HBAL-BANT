@@ -22,6 +22,22 @@ export function getCardImageSrc(card) {
   return `./assets/cards/card_${s}_${r}.svg`;
 }
 
+let preloaded = false;
+export function preloadDeckImages() {
+  if (preloaded || typeof Image === "undefined") return;
+  preloaded = true;
+  const ranks = [1, 2, 3, 4, 5, 6, 7, 10, 11, 12];
+  const back = new Image();
+  back.src = "./assets/cards/card_back.svg";
+  for (const suit of Object.keys(SUIT_FILE)) {
+    for (const rank of ranks) {
+      const img = new Image();
+      img.decoding = "async";
+      img.src = getCardImageSrc({ suit, rank });
+    }
+  }
+}
+
 export function renderCardHTML(card, { playable = false, highlighted = false, compact = false, selected = false, style = "" } = {}) {
   const cls = [
     "mcard",

@@ -1,6 +1,6 @@
 // Hbal o Bant — Main UI Controller (Lobby + 2v2 Table + Calculator)
 import { getCapturePreview, teamOfSeat } from "./engine.js";
-import { ICONS, renderCardHTML, renderCardBackHTML } from "./cards.js";
+import { ICONS, renderCardHTML, renderCardBackHTML, preloadDeckImages } from "./cards.js";
 import { sound } from "./audio.js";
 import { RoomManager } from "./network.js";
 import { initCalculator } from "./calculator.js";
@@ -43,6 +43,12 @@ const room = new RoomManager({
     render();
   },
   onGameState(payload) {
+    // Snapshot exact positions of table cards BEFORE re-rendering so captures land directly on top of the eaten card!
+    const prevCardRects = new Map();
+    document.querySelectorAll("#tableCards .mcard[data-card-id]").forEach((el) => {
+      prevCardRects.set(el.dataset.cardId, el.getBoundingClientRect());
+    });
+
     const prevGame = appState.game;
     appState.roomCode = payload.roomCode;
     appState.isHost = payload.isHost;
@@ -51,9 +57,10 @@ const room = new RoomManager({
     appState.hoveredCardId = null;
     appState.errorMsg = "";
     appState.view = "GAME";
+    preloadDeckImages();
     triggerEventSound(payload.state);
     render();
-    triggerEventAnimation(prevGame, payload.state, payload.mySeat);
+    triggerEventAnimation(prevGame, payload.state, payload.mySeat, prevCardRects);
   },
   onStatus(msg) {
     appState.statusMsg = msg;
@@ -101,7 +108,7 @@ function triggerEventSound(game) {
   }
 }
 
-function triggerEventAnimation(prevGame, game, mySeat) {
+function triggerEventAnimation(prevGame, game, mySeat, prevCardRects = new Map()) {
   if (!game || !game.lastEvent) return;
   const ev = game.lastEvent;
   const speedMult = appState.speed === "fast" ? 0.6 : 1;
@@ -137,6 +144,7 @@ function triggerEventAnimation(prevGame, game, mySeat) {
     card: ev.card,
     didCapture: !!ev.didCapture,
     capturedCards,
+    prevCardRects,
     actorSeat: ev.seat,
     events: ev.events || [],
     actorName,

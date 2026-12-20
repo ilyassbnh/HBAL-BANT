@@ -308,13 +308,15 @@ export class RoomManager {
     if (!occupant || !occupant.isAI) return;
 
     const ev = this.gameState.lastEvent;
-    let baseDelay = 1050;
+    let baseDelay = 1850; // comfortable human thinking speed
     if (ev?.type === "ROUND_DEALT") {
-      baseDelay = 1300;
+      baseDelay = 2450;
     } else if (ev?.type === "PLAY") {
+      const capEv = (ev.events || []).find((e) => e.type === "CAPTURE");
+      const eatenCount = capEv?.captured?.length || 0;
       const hasBigEvent = (ev.events || []).some((e) => e.type !== "DROP" && e.type !== "CAPTURE");
-      if (hasBigEvent) baseDelay = 1650;
-      else if (ev.didCapture) baseDelay = 1400;
+      if (hasBigEvent) baseDelay = 2850 + Math.max(0, eatenCount - 1) * 200;
+      else if (ev.didCapture) baseDelay = 2350 + Math.max(0, eatenCount - 1) * 220;
     }
     const mult = this.speed === "fast" ? 0.55 : 1;
     const delay = Math.round(baseDelay * mult);

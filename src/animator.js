@@ -85,7 +85,7 @@ export function animatePlayMove({
   const fromEl = document.querySelector(SEAT_SELECTORS[relativePos] || "#tableCards");
   const from = getCenterRect(fromEl);
 
-  // 1. NORMAL DROP: animate the real DOM card straight from seat -> its exact table slot!
+  // 1. NORMAL DROP: animate the real DOM card straight from seat -> its exact fixed table slot!
   if (!didCapture) {
     const realCardEl = document.querySelector(`#tableCards .mcard[data-card-id="${card.id}"]`);
     if (realCardEl) {
@@ -94,89 +94,123 @@ export function animatePlayMove({
       const dy = from.y - to.y;
       realCardEl.animate(
         [
-          { transform: `translate(${dx}px, ${dy}px) scale(0.82)`, opacity: 0.75 },
+          { transform: `translate(${dx}px, ${dy}px) scale(0.84)`, opacity: 0.8 },
           { transform: "translate(0, 0) scale(1)", opacity: 1 },
         ],
-        { duration: Math.round(250 * speedMult), easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+        { duration: Math.round(320 * speedMult), easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
       );
     }
     triggerEventCallouts(events, actorName);
     return;
   }
 
-  // 2. EAT / DIRECT HIT: place played card directly ABOVE the eaten card at its exact table spot!
+  // 2. EAT / DIRECT HIT:
+  //    Place eaten card(s) at their exact fixed spots; played card lands directly above the first eaten card,
+  //    then travels sequentially across EVERY card in a multi-card sweep before scooping them to the eaten pile!
   const layer = getFxLayer();
   const tableEl = document.querySelector("#tableCards");
   const tableCenter = getCenterRect(tableEl);
 
-  const flightMs = Math.round(230 * speedMult);
-  const holdMs = Math.round(350 * speedMult);
-  const sweepMs = Math.round(290 * speedMult);
+  const flightMs = Math.round(300 * speedMult);
+  const hopMs = Math.round(230 * speedMult);
+  const holdMs = Math.round(340 * speedMult);
+  const sweepMs = Math.round(360 * speedMult);
 
-  // Determine exact position of each eaten card (from pre-render snapshot, or table center for 7bel/2 7bal chain steal)
+  // Exact screen position of each eaten card (from pre-render snapshot, or table center for 7bel/2 7bal steal)
   const eatenClones = capturedCards.map((c, idx) => {
     const r = prevCardRects.get(c.id);
-    const cx = r ? r.left + r.width / 2 : tableCenter.x + (idx - (capturedCards.length - 1) / 2) * 34;
+    const cx = r ? r.left + r.width / 2 : tableCenter.x + (idx - (capturedCards.length - 1) / 2) * 38;
     const cy = r ? r.top + r.height / 2 : tableCenter.y;
-    const el = createFlyingCardEl(c, cx, cy, "fx-capture-glow");
+    const el = createFlyingCardEl(c, cx, cy, "");
     layer.appendChild(el);
     return { el, cx, cy };
   });
 
-  // Target spot for the played card = directly above/on top of the primary eaten card!
-  const primary = eatenClones[0] || { cx: tableCenter.x, cy: tableCenter.y };
-  const landX = primary.cx;
-  const landY = primary.cy - 12;
+  const stops = eatenClones.length
+    ? eatenClones.map((ec) => ({ x: ec.cx, y: ec.cy - 12 }))
+    : [{ x: tableCenter.x, y: tableCenter.y - 12 }];
 
   const playedEl = createFlyingCardEl(card, from.x, from.y, "fx-capture-glow");
   layer.appendChild(playedEl);
 
-  const dx = landX - from.x;
-  const dy = landY - from.y;
+  // Step-by-step travel across every stop: seat -> stop[0] -> stop[1] -> ... -> stop[last]
+  let curX = from.x;
+  let curY = from.y;
+  let totalDx = 0;
+  let totalDy = 0;
 
-  const flyAnim = playedEl.animate(
-    [
-      { transform: "translate(-50%, -50%) scale(0.8)", opacity: 0.8 },
-      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1.04) rotate(5deg)`, opacity: 1 },
-    ],
-    { duration: flightMs, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" }
-  );
+  const visitStop = (idx) => {
+    const target = stops[idx];
+    const stepDx = target.x - curX;
+    const stepDy = target.y - curY;
+    const prevTransform =
+      idx === 0
+        ? "translate(-50%, -50%) scale(0.82)"
+        : `translate(calc(-50% + ${totalDx}px), calc(-50% + ${totalDy}px)) scale(1.04) rotate(5deg)`;
 
-  flyAnim.onfinish = () => {
-    triggerEventCallouts(events, actorName);
+    totalDx += stepDx;
+    totalDy += stepDy;
+    curX = target.x;
+    curY = target.y;
 
-    // Brief beat so the player clearly sees the card sitting on top of what it ate, then sweep to the physical eaten pile!
-    setTimeout(() => {
-      sound.playCollectCards();
-      const pileEl = holderSeat !== null ? document.querySelector(`#eatenPile-${holderSeat}`) : null;
-      const holderEl = pileEl || document.querySelector(SEAT_SELECTORS[holderRelPos] || SEAT_SELECTORS[relativePos]);
-      const dest = getCenterRect(holderEl);
-      const allClones = [
-        { el: playedEl, cx: landX, cy: landY, isPlayed: true },
-        ...eatenClones,
-      ];
+    const nextTransform = `translate(calc(-50% + ${totalDx}px), calc(-50% + ${totalDy}px)) scale(1.04) rotate(5deg)`;
+    const dur = idx === 0 ? flightMs : hopMs;
 
-      allClones.forEach(({ el, cx, cy, isPlayed }) => {
-        const sdx = dest.x - cx;
-        const sdy = dest.y - cy;
-        const startTransform = isPlayed
-          ? `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1.04) rotate(5deg)`
-          : "translate(-50%, -50%) scale(1)";
-        const endTransform = isPlayed
-          ? `translate(calc(-50% + ${dx + sdx}px), calc(-50% + ${dy + sdy}px)) scale(0.45)`
-          : `translate(calc(-50% + ${sdx}px), calc(-50% + ${sdy}px)) scale(0.45)`;
+    const anim = playedEl.animate(
+      [
+        { transform: prevTransform, opacity: idx === 0 ? 0.8 : 1 },
+        { transform: nextTransform, opacity: 1 },
+      ],
+      { duration: dur, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" }
+    );
 
-        const a = el.animate(
-          [
-            { transform: startTransform, opacity: 1 },
-            { transform: endTransform, opacity: 0 },
-          ],
-          { duration: sweepMs, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" }
-        );
-        a.onfinish = () => el.remove();
-      });
-    }, holdMs);
+    anim.onfinish = () => {
+      // Highlight this eaten card as the played card touches it!
+      if (eatenClones[idx]) {
+        eatenClones[idx].el.classList.add("fx-capture-glow");
+      }
+      if (idx + 1 < stops.length) {
+        sound.playCountTick(idx + 1);
+        visitStop(idx + 1);
+      } else {
+        // Visited all eaten cards! Show callouts, pause briefly, then sweep all together to eaten pile!
+        triggerEventCallouts(events, actorName);
+        setTimeout(() => {
+          sound.playCollectCards();
+          const pileEl = holderSeat !== null ? document.querySelector(`#eatenPile-${holderSeat}`) : null;
+          const holderEl = pileEl || document.querySelector(SEAT_SELECTORS[holderRelPos] || SEAT_SELECTORS[relativePos]);
+          const dest = getCenterRect(holderEl);
+
+          const allClones = [
+            { el: playedEl, cx: curX, cy: curY, isPlayed: true },
+            ...eatenClones,
+          ];
+
+          allClones.forEach(({ el, cx, cy, isPlayed }) => {
+            const sdx = dest.x - cx;
+            const sdy = dest.y - cy;
+            const startT = isPlayed
+              ? `translate(calc(-50% + ${totalDx}px), calc(-50% + ${totalDy}px)) scale(1.04) rotate(5deg)`
+              : "translate(-50%, -50%) scale(1)";
+            const endT = isPlayed
+              ? `translate(calc(-50% + ${totalDx + sdx}px), calc(-50% + ${totalDy + sdy}px)) scale(0.45)`
+              : `translate(calc(-50% + ${sdx}px), calc(-50% + ${sdy}px)) scale(0.45)`;
+
+            const a = el.animate(
+              [
+                { transform: startT, opacity: 1 },
+                { transform: endT, opacity: 0 },
+              ],
+              { duration: sweepMs, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" }
+            );
+            a.onfinish = () => el.remove();
+          });
+        }, holdMs);
+      }
+    };
   };
+
+  visitStop(0);
 }
 
 function triggerEventCallouts(events, actorName) {

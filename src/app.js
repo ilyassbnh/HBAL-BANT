@@ -28,6 +28,7 @@ const appState = {
   cancelMaklaAnim: null,
   speed: "normal",
   domKeys: {},
+  tableSlots: new Array(10).fill(null),
 };
 
 const room = new RoomManager({
@@ -671,15 +672,42 @@ function renderGameTable() {
   } else {
     tableEl.classList.remove("is-counting");
     if (g.table.length === 0) {
-      tableEl.innerHTML = `<div class="table-empty">TABLE IS EMPTY</div>`;
+      appState.tableSlots.fill(null);
+      setIfChanged("#tableCards", tableEl, `<div class="table-empty">TABLE IS EMPTY</div>`);
     } else {
-      tableEl.innerHTML = g.table
-        .map((card) =>
-          renderCardHTML(card, {
-            highlighted: previewIds.has(card.id),
-          })
-        )
-        .join("");
+      // Sync fixed table slots so existing cards NEVER move until eaten!
+      const liveMap = new Map(g.table.map((c) => [c.id, c]));
+      for (let i = 0; i < appState.tableSlots.length; i++) {
+        if (appState.tableSlots[i] && !liveMap.has(appState.tableSlots[i])) {
+          appState.tableSlots[i] = null;
+        }
+      }
+      const placed = new Set(appState.tableSlots.filter(Boolean));
+      for (const c of g.table) {
+        if (!placed.has(c.id)) {
+          const emptyIdx = appState.tableSlots.indexOf(null);
+          if (emptyIdx !== -1) appState.tableSlots[emptyIdx] = c.id;
+          else appState.tableSlots.push(c.id);
+        }
+      }
+      // Trim trailing empty slots beyond the last occupied slot (keep stable grid rows)
+      let lastOccupied = -1;
+      for (let i = appState.tableSlots.length - 1; i >= 0; i--) {
+        if (appState.tableSlots[i]) {
+          lastOccupied = i;
+          break;
+        }
+      }
+      const slotCount = Math.max(5, lastOccupied + 1);
+      const slotsHTML = Array.from({ length: slotCount }, (_, i) => {
+        const cid = appState.tableSlots[i];
+        const card = cid ? liveMap.get(cid) : null;
+        if (!card) return `<div class="table-slot-empty" aria-hidden="true"></div>`;
+        return renderCardHTML(card, {
+          highlighted: previewIds.has(card.id),
+        });
+      }).join("");
+      setIfChanged("#tableCards", tableEl, slotsHTML);
     }
   }
 

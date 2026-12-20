@@ -698,20 +698,34 @@ button.lobby-seat.is-ai:hover { opacity: 0.85; }
 }
 
 .table-cards {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(5, 90px);
   justify-content: center;
   align-items: center;
   gap: 10px;
-  min-height: 136px;
+  min-height: 145px;
   padding: 10px 6px;
   border: none;
   background: transparent;
   width: 100%;
-  max-width: 660px;
+  max-width: 540px;
+}
+
+.table-cards.is-counting {
+  display: flex;
+  flex-direction: column;
+  max-width: 640px;
+}
+
+.table-slot-empty {
+  width: 90px;
+  height: 135px;
+  pointer-events: none;
 }
 
 .table-empty {
+  grid-column: 1 / -1;
+  text-align: center;
   font-size: 0.76rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -1644,9 +1658,14 @@ button.lobby-seat.is-ai:hover { opacity: 0.85; }
     margin-left: -11px;
   }
   .table-cards {
+    grid-template-columns: repeat(4, 68px);
     gap: 6px;
-    padding: 8px;
-    min-height: 104px;
+    padding: 6px 4px;
+    min-height: 108px;
+  }
+  .table-slot-empty {
+    width: 68px;
+    height: 102px;
   }
   .felt-row-4 {
     gap: 5px;

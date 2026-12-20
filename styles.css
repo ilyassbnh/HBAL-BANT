@@ -498,10 +498,24 @@ button.lobby-seat.is-ai:hover { opacity: 0.85; }
   border-radius: 22px;
   padding: 12px;
   display: grid;
-  grid-template-columns: 148px 1fr 148px;
+  grid-template-columns: 230px 1fr 230px;
   grid-template-rows: auto 1fr auto;
   gap: 8px;
   min-height: 550px;
+}
+
+.seat-with-tokens {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.seat-main-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
 }
 
 .seat-north {
@@ -566,8 +580,8 @@ button.lobby-seat.is-ai:hover { opacity: 0.85; }
   background: transparent;
   border: none;
   padding: 2px 4px;
-  min-width: 100px;
-  max-width: 156px;
+  min-width: 136px;
+  max-width: 184px;
 }
 
 .token-tray-head {
@@ -576,7 +590,7 @@ button.lobby-seat.is-ai:hover { opacity: 0.85; }
   align-items: center;
   gap: 6px;
   margin-bottom: 3px;
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.04em;
   color: var(--ink);
@@ -593,24 +607,29 @@ button.lobby-seat.is-ai:hover { opacity: 0.85; }
 
 .token-scatter {
   position: relative;
-  width: 124px;
-  height: 54px;
+  width: 148px;
+  height: 70px;
 }
 
 .token-scatter.is-bank-scatter {
-  width: 136px;
-  height: 66px;
+  width: 164px;
+  height: 82px;
 }
 
 .phys-token.is-scattered {
   position: absolute;
-  width: 22px;
-  height: 22px;
+  width: 31px;
+  height: 31px;
 }
 
 .phys-token.phys-stick.is-scattered {
-  width: 26px;
-  height: 26px;
+  width: 38px;
+  height: 38px;
+}
+
+.phys-token svg {
+  width: 100%;
+  height: 100%;
 }
 
 .token-empty {
@@ -1090,6 +1109,20 @@ button.lobby-seat.is-ai:hover { opacity: 0.85; }
   will-change: transform, opacity;
 }
 
+.fx-sweep-stack {
+  width: 90px;
+  height: 135px;
+}
+
+.fx-stack-layer {
+  position: absolute;
+  inset: 0;
+}
+
+.fx-stack-top {
+  z-index: 4;
+}
+
 .fx-card.fx-capture-glow .mcard {
   border-color: var(--indigo);
   outline: 3px solid var(--indigo);
@@ -1536,21 +1569,25 @@ button.lobby-seat.is-ai:hover { opacity: 0.85; }
     padding-left: 0;
     border-left: none;
   }
-  .token-scatter {
-    width: 104px;
-    height: 46px;
+  .seat-with-tokens {
+    flex-direction: row;
+    gap: 6px;
   }
-  .token-scatter.is-bank-scatter {
-    width: 112px;
+  .token-scatter {
+    width: 110px;
     height: 54px;
   }
+  .token-scatter.is-bank-scatter {
+    width: 118px;
+    height: 62px;
+  }
   .phys-token.is-scattered {
-    width: 17px;
-    height: 17px;
+    width: 23px;
+    height: 23px;
   }
   .phys-token.phys-stick.is-scattered {
-    width: 21px;
-    height: 21px;
+    width: 28px;
+    height: 28px;
   }
   .brand-title {
     font-size: 0.9rem;

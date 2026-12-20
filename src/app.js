@@ -530,22 +530,26 @@ function renderGameTable() {
       : renderEatenPileHTML(seatIdx, p.eatenCount || 0);
 
     const html = `
-      <div class="seat-plate ${teamCls} ${isTurn ? "is-active-turn" : ""}">
-        <div class="seat-plate-row">
-          <span class="team-dot ${teamCls}"></span>
-          <span class="seat-name">${p.name}</span>
-          <span class="seat-role">${roleLabel}</span>
-          ${isDealer ? `<span class="dealer-chip">D</span>` : ""}
-          ${isBankHolder ? `<span class="bank-holder-chip">BANK</span>` : ""}
-          ${isTurn ? `<span class="turn-dot" aria-label="Playing">PLAYING...</span>` : ""}
+      <div class="seat-with-tokens">
+        <div class="seat-main-col">
+          <div class="seat-plate ${teamCls} ${isTurn ? "is-active-turn" : ""}">
+            <div class="seat-plate-row">
+              <span class="team-dot ${teamCls}"></span>
+              <span class="seat-name">${p.name}</span>
+              <span class="seat-role">${roleLabel}</span>
+              ${isDealer ? `<span class="dealer-chip">D</span>` : ""}
+              ${isBankHolder ? `<span class="bank-holder-chip">BANK</span>` : ""}
+              ${isTurn ? `<span class="turn-dot" aria-label="Playing">PLAYING...</span>` : ""}
+            </div>
+            ${bonus ? `<div class="bonus-chip">${bonus.label}</div>` : ""}
+          </div>
+          <div class="seat-hand-row">
+            <div class="other-hand is-fanned is-${orientation}">${backs}</div>
+            ${sidePileHTML}
+          </div>
         </div>
-        ${bonus ? `<div class="bonus-chip">${bonus.label}</div>` : ""}
+        ${extraTrayHTML}
       </div>
-      <div class="seat-hand-row">
-        <div class="other-hand is-fanned is-${orientation}">${backs}</div>
-        ${sidePileHTML}
-      </div>
-      ${extraTrayHTML}
     `;
     setIfChanged(elSelector, $(elSelector), html);
   };

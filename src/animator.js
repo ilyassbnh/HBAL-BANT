@@ -105,15 +105,15 @@ export function animatePlayMove({
   }
 
   // 2. EAT / DIRECT HIT:
-  //    Place eaten card(s) at their exact fixed spots; played card lands directly above the first eaten card,
-  //    then travels sequentially across EVERY card in a multi-card sweep before scooping them to the eaten pile!
+  //    Place eaten card(s) at their exact fixed spots; played card lands on the first eaten card,
+  //    picks it up into a moving stack, and collects each next eaten card ONE BY ONE as it travels across them!
   const layer = getFxLayer();
   const tableEl = document.querySelector("#tableCards");
   const tableCenter = getCenterRect(tableEl);
 
   const flightMs = Math.round(300 * speedMult);
-  const hopMs = Math.round(230 * speedMult);
-  const holdMs = Math.round(340 * speedMult);
+  const hopMs = Math.round(260 * speedMult);
+  const holdMs = Math.round(280 * speedMult);
   const sweepMs = Math.round(360 * speedMult);
 
   // Exact screen position of each eaten card (from pre-render snapshot, or table center for 7bel/2 7bal steal)
@@ -123,21 +123,26 @@ export function animatePlayMove({
     const cy = r ? r.top + r.height / 2 : tableCenter.y;
     const el = createFlyingCardEl(c, cx, cy, "");
     layer.appendChild(el);
-    return { el, cx, cy };
+    return { el, card: c, cx, cy };
   });
 
   const stops = eatenClones.length
-    ? eatenClones.map((ec) => ({ x: ec.cx, y: ec.cy - 12 }))
-    : [{ x: tableCenter.x, y: tableCenter.y - 12 }];
+    ? eatenClones.map((ec) => ({ x: ec.cx, y: ec.cy - 10 }))
+    : [{ x: tableCenter.x, y: tableCenter.y - 10 }];
 
-  const playedEl = createFlyingCardEl(card, from.x, from.y, "fx-capture-glow");
-  layer.appendChild(playedEl);
+  // Single GPU-animated stack container carrying the played card + every card picked up one-by-one!
+  const stackEl = document.createElement("div");
+  stackEl.className = "fx-card fx-sweep-stack fx-capture-glow";
+  stackEl.style.left = `${from.x}px`;
+  stackEl.style.top = `${from.y}px`;
+  stackEl.innerHTML = `<div class="fx-stack-layer fx-stack-top">${renderCardHTML(card)}</div>`;
+  layer.appendChild(stackEl);
 
-  // Step-by-step travel across every stop: seat -> stop[0] -> stop[1] -> ... -> stop[last]
   let curX = from.x;
   let curY = from.y;
   let totalDx = 0;
   let totalDy = 0;
+  let pickedCount = 0;
 
   const visitStop = (idx) => {
     const target = stops[idx];
@@ -145,35 +150,45 @@ export function animatePlayMove({
     const stepDy = target.y - curY;
     const prevTransform =
       idx === 0
-        ? "translate(-50%, -50%) scale(0.82)"
-        : `translate(calc(-50% + ${totalDx}px), calc(-50% + ${totalDy}px)) scale(1.04) rotate(5deg)`;
+        ? "translate(-50%, -50%) scale(0.84)"
+        : `translate(calc(-50% + ${totalDx}px), calc(-50% + ${totalDy}px)) scale(1.03) rotate(4deg)`;
 
     totalDx += stepDx;
     totalDy += stepDy;
     curX = target.x;
     curY = target.y;
 
-    const nextTransform = `translate(calc(-50% + ${totalDx}px), calc(-50% + ${totalDy}px)) scale(1.04) rotate(5deg)`;
+    const nextTransform = `translate(calc(-50% + ${totalDx}px), calc(-50% + ${totalDy}px)) scale(1.03) rotate(4deg)`;
     const dur = idx === 0 ? flightMs : hopMs;
 
-    const anim = playedEl.animate(
+    const anim = stackEl.animate(
       [
-        { transform: prevTransform, opacity: idx === 0 ? 0.8 : 1 },
+        { transform: prevTransform, opacity: idx === 0 ? 0.85 : 1 },
         { transform: nextTransform, opacity: 1 },
       ],
       { duration: dur, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" }
     );
 
     anim.onfinish = () => {
-      // Highlight this eaten card as the played card touches it!
-      if (eatenClones[idx]) {
-        eatenClones[idx].el.classList.add("fx-capture-glow");
+      // Pick up this eaten card from the table into our moving stack!
+      const eaten = eatenClones[idx];
+      if (eaten) {
+        eaten.el.remove();
+        pickedCount++;
+        const under = document.createElement("div");
+        under.className = "fx-stack-layer";
+        const rot = ((pickedCount % 2 === 0 ? 1 : -1) * (4 + pickedCount * 2));
+        under.style.transform = `translate(${pickedCount * 2}px, ${pickedCount * 3}px) rotate(${rot}deg)`;
+        under.innerHTML = renderCardHTML(eaten.card);
+        // Insert underneath the top played card so the played card stays on top as it sweeps!
+        stackEl.insertBefore(under, stackEl.firstChild);
       }
+
       if (idx + 1 < stops.length) {
         sound.playCountTick(idx + 1);
         visitStop(idx + 1);
       } else {
-        // Visited all eaten cards! Show callouts, pause briefly, then sweep all together to eaten pile!
+        // All eaten cards picked up! Show callouts, pause briefly, then sweep the whole stack to the eaten pile!
         triggerEventCallouts(events, actorName);
         setTimeout(() => {
           sound.playCollectCards();
@@ -181,30 +196,16 @@ export function animatePlayMove({
           const holderEl = pileEl || document.querySelector(SEAT_SELECTORS[holderRelPos] || SEAT_SELECTORS[relativePos]);
           const dest = getCenterRect(holderEl);
 
-          const allClones = [
-            { el: playedEl, cx: curX, cy: curY, isPlayed: true },
-            ...eatenClones,
-          ];
-
-          allClones.forEach(({ el, cx, cy, isPlayed }) => {
-            const sdx = dest.x - cx;
-            const sdy = dest.y - cy;
-            const startT = isPlayed
-              ? `translate(calc(-50% + ${totalDx}px), calc(-50% + ${totalDy}px)) scale(1.04) rotate(5deg)`
-              : "translate(-50%, -50%) scale(1)";
-            const endT = isPlayed
-              ? `translate(calc(-50% + ${totalDx + sdx}px), calc(-50% + ${totalDy + sdy}px)) scale(0.45)`
-              : `translate(calc(-50% + ${sdx}px), calc(-50% + ${sdy}px)) scale(0.45)`;
-
-            const a = el.animate(
-              [
-                { transform: startT, opacity: 1 },
-                { transform: endT, opacity: 0 },
-              ],
-              { duration: sweepMs, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" }
-            );
-            a.onfinish = () => el.remove();
-          });
+          const sdx = dest.x - curX;
+          const sdy = dest.y - curY;
+          const sweepAnim = stackEl.animate(
+            [
+              { transform: `translate(calc(-50% + ${totalDx}px), calc(-50% + ${totalDy}px)) scale(1.03) rotate(4deg)`, opacity: 1 },
+              { transform: `translate(calc(-50% + ${totalDx + sdx}px), calc(-50% + ${totalDy + sdy}px)) scale(0.45) rotate(10deg)`, opacity: 0 },
+            ],
+            { duration: sweepMs, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" }
+          );
+          sweepAnim.onfinish = () => stackEl.remove();
         }, holdMs);
       }
     };

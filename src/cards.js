@@ -19,7 +19,7 @@ const SUIT_FILE = {
 export function getCardImageSrc(card) {
   const s = SUIT_FILE[card.suit] || "coins";
   const r = String(card.rank).padStart(2, "0");
-  return `./assets/cards/card_${s}_${r}.svg`;
+  return `./assets/cards/card_${s}_${r}.webp`;
 }
 
 let preloaded = false;
@@ -28,7 +28,8 @@ export function preloadDeckImages() {
   preloaded = true;
   const ranks = [1, 2, 3, 4, 5, 6, 7, 10, 11, 12];
   const back = new Image();
-  back.src = "./assets/cards/card_back.svg";
+  back.decoding = "async";
+  back.src = "./assets/cards/card_back.webp";
   for (const suit of Object.keys(SUIT_FILE)) {
     for (const rank of ranks) {
       const img = new Image();
@@ -56,7 +57,7 @@ export function renderCardHTML(card, { playable = false, highlighted = false, co
 
   return `
     <div class="${cls}" data-card-id="${card.id}" data-rank="${card.rank}" aria-label="${label}" title="${label}" ${style ? `style="${style}"` : ""}>
-      <img src="${src}" alt="${label}" draggable="false" />
+      <img src="${src}" alt="${label}" decoding="async" draggable="false" />
     </div>
   `;
 }
@@ -64,7 +65,7 @@ export function renderCardHTML(card, { playable = false, highlighted = false, co
 export function renderCardBackHTML({ compact = false, style = "" } = {}) {
   return `
     <div class="mcard mcard-back mcard-svg ${compact ? "is-compact" : ""}" aria-hidden="true" ${style ? `style="${style}"` : ""}>
-      <img src="./assets/cards/card_back.svg" alt="" draggable="false" />
+      <img src="./assets/cards/card_back.webp" alt="" decoding="async" draggable="false" />
     </div>
   `;
 }

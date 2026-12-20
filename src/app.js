@@ -27,6 +27,7 @@ const appState = {
   lastDealSummaryKey: null,
   cancelMaklaAnim: null,
   speed: "normal",
+  domKeys: {},
 };
 
 const room = new RoomManager({
@@ -60,7 +61,9 @@ const room = new RoomManager({
     preloadDeckImages();
     triggerEventSound(payload.state);
     render();
-    triggerEventAnimation(prevGame, payload.state, payload.mySeat, prevCardRects);
+    requestAnimationFrame(() => {
+      triggerEventAnimation(prevGame, payload.state, payload.mySeat, prevCardRects);
+    });
   },
   onStatus(msg) {
     appState.statusMsg = msg;
@@ -496,6 +499,13 @@ function renderGameTable() {
     `;
   };
 
+  const setIfChanged = (key, el, html) => {
+    if (appState.domKeys[key] === html) return false;
+    appState.domKeys[key] = html;
+    el.innerHTML = html;
+    return true;
+  };
+
   // Render opponent & partner seats (North, West, East)
   const renderOtherSeat = (elSelector, seatIdx, orientation, extraTrayHTML = "") => {
     const p = g.players[seatIdx];
@@ -518,7 +528,7 @@ function renderGameTable() {
       ? renderDealerDeckHTML(g.deckCount)
       : renderEatenPileHTML(seatIdx, p.eatenCount || 0);
 
-    $(elSelector).innerHTML = `
+    const html = `
       <div class="seat-plate ${teamCls} ${isTurn ? "is-active-turn" : ""}">
         <div class="seat-plate-row">
           <span class="team-dot ${teamCls}"></span>
@@ -536,6 +546,7 @@ function renderGameTable() {
       </div>
       ${extraTrayHTML}
     `;
+    setIfChanged(elSelector, $(elSelector), html);
   };
 
   renderOtherSeat("#seatNorth", northSeat, "horizontal");
@@ -702,7 +713,7 @@ function renderGameTable() {
 
   const myHandEl = $("#myHand");
   const myCards = myPlayer.hand || [];
-  myHandEl.innerHTML = myCards
+  const handHTML = myCards
     .map((card, idx) =>
       renderCardHTML(card, {
         playable: isMyTurn,
@@ -712,7 +723,7 @@ function renderGameTable() {
     )
     .join("");
 
-  if (isMyTurn) {
+  if (setIfChanged("#myHand", myHandEl, handHTML) && isMyTurn) {
     myHandEl.querySelectorAll(".mcard.is-playable").forEach((el) => {
       const cardId = el.dataset.cardId;
       el.addEventListener("mouseenter", () => {
@@ -734,13 +745,16 @@ function renderGameTable() {
     });
   }
 
-  // History drawer
-  const histEl = $("#gameHistoryList");
-  histEl.innerHTML = g.history.length
-    ? g.history
-        .map((h) => `<div class="log-row log-${h.cls || "std"}"><span>D${h.deal}·R${h.round} ${h.text}</span></div>`)
-        .join("")
-    : `<div class="muted">NO EVENTS YET</div>`;
+  // Only render history drawer DOM when open
+  if (appState.historyOpen) {
+    const histEl = $("#gameHistoryList");
+    const histHTML = g.history.length
+      ? g.history
+          .map((h) => `<div class="log-row log-${h.cls || "std"}"><span>D${h.deal}·R${h.round} ${h.text}</span></div>`)
+          .join("")
+      : `<div class="muted">NO EVENTS YET</div>`;
+    setIfChanged("#gameHistoryList", histEl, histHTML);
+  }
 
   // Game Over Overlay (Deal Summary now runs directly on the felt table!)
   const overlay = $("#tableOverlay");
@@ -885,6 +899,7 @@ function init() {
   $("#toggleHistoryBtn").addEventListener("click", () => {
     appState.historyOpen = !appState.historyOpen;
     $("#historyDrawer").classList.toggle("is-open", appState.historyOpen);
+    if (appState.historyOpen && appState.game) renderGameTable();
   });
   $("#closeHistoryBtn").addEventListener("click", () => {
     appState.historyOpen = false;

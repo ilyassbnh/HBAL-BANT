@@ -899,11 +899,12 @@ button.lobby-seat.is-ai:hover { opacity: 0.85; }
   border-radius: 9px;
   background-color: #fff;
   border: 1px solid #cfc3b0;
-  box-shadow: 0 5px 12px rgba(31, 26, 22, 0.24);
+  box-shadow: 0 4px 10px rgba(31, 26, 22, 0.22);
   position: relative;
   user-select: none;
   overflow: hidden;
   flex-shrink: 0;
+  contain: layout style paint;
 }
 
 .mcard-svg img {

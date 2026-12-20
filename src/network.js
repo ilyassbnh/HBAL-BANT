@@ -344,6 +344,17 @@ export class RoomManager {
     }
   }
 
+  renamePlayer(newName) {
+    const clean = (newName || "").trim().slice(0, 14).toUpperCase();
+    if (!clean) return;
+    this.playerName = clean;
+    if (this.isHost) {
+      this._handleHostMessage({ type: "RENAME", clientId: this.clientId, name: clean });
+    } else {
+      this._sendToHost({ type: "RENAME", clientId: this.clientId, name: clean });
+    }
+  }
+
   startGame() {
     if (!this.isHost) return;
     if (this.seats.some((s) => !s)) {
@@ -427,6 +438,16 @@ export class RoomManager {
           state: getPublicStateForSeat(this.gameState, seatIdx),
         });
       }
+      return;
+    }
+
+    if (msg.type === "RENAME") {
+      if (this.gameState) return;
+      const curSeat = this.seats.findIndex((s) => s && s.clientId === msg.clientId);
+      const clean = (msg.name || "").trim().slice(0, 14).toUpperCase();
+      if (curSeat === -1 || !clean) return;
+      this.seats[curSeat].name = clean;
+      this._emitLobby();
       return;
     }
 

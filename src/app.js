@@ -339,6 +339,11 @@ function renderWaitingRoom() {
     fillBtn.style.display = "none";
   }
 
+  const waitNameInput = $("#waitNameInput");
+  if (waitNameInput && document.activeElement !== waitNameInput && appState.mySeat !== null) {
+    waitNameInput.value = appState.seats[appState.mySeat]?.name || "";
+  }
+
   const startBtn = $("#startGameBtn");
   if (appState.isHost) {
     startBtn.style.display = "inline-flex";
@@ -855,12 +860,25 @@ function leaveRoom() {
 function init() {
   initCalculator($("#calculatorView"));
 
+  // Restore saved player name
+  const savedName = localStorage.getItem("hbal_bant_name");
+  if (savedName) {
+    $("#playerNameInput").value = savedName;
+  }
+  const savePlayerName = (name) => {
+    const clean = (name || "").trim().slice(0, 14).toUpperCase();
+    if (clean) localStorage.setItem("hbal_bant_name", clean);
+    return clean;
+  };
+
   // Check URL params for invite link (?room=XXXX&mode=local)
   const params = new URLSearchParams(window.location.search);
   const urlRoom = params.get("room");
   const urlMode = params.get("mode");
   if (urlRoom) {
     $("#joinCodeInput").value = urlRoom.toUpperCase();
+    // Focus name input so invited friends can immediately enter their name
+    setTimeout(() => $("#playerNameInput")?.focus(), 100);
   }
   if (urlMode === "local") {
     appState.mode = "local";
@@ -885,7 +903,7 @@ function init() {
   // Solo vs AI
   $("#soloAiBtn").addEventListener("click", () => {
     sound.unlock();
-    const name = $("#playerNameInput").value.trim() || "NTA";
+    const name = savePlayerName($("#playerNameInput").value) || "NTA";
     room.startSoloVsAI({ playerName: name });
   });
 
@@ -895,19 +913,32 @@ function init() {
     room.fillWithAI();
   });
 
-  // Create room
+  // Rename live inside waiting room
+  const doRename = () => {
+    const clean = savePlayerName($("#waitNameInput").value);
+    if (!clean) return;
+    $("#playerNameInput").value = clean;
+    room.renamePlayer(clean);
+  };
+  $("#waitRenameBtn").addEventListener("click", doRename);
+  $("#waitNameInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") doRename();
+  });
+
+  // Create room (supports optional custom room name/code!)
   $("#createRoomBtn").addEventListener("click", () => {
     sound.unlock();
-    const name = $("#playerNameInput").value.trim() || "L3AB 1";
+    const name = savePlayerName($("#playerNameInput").value) || "L3AB 1";
     const mode = $("#modeSelect").value;
-    room.createRoom({ playerName: name, mode });
+    const rawCode = ($("#hostCodeInput").value || "").trim().replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+    room.createRoom({ playerName: name, mode, customCode: rawCode.length >= 3 ? rawCode : null });
   });
 
   // Join room
   $("#joinRoomBtn").addEventListener("click", () => {
     sound.unlock();
-    const name = $("#playerNameInput").value.trim() || "L3AB";
-    const code = $("#joinCodeInput").value.trim().toUpperCase();
+    const name = savePlayerName($("#playerNameInput").value) || "L3AB";
+    const code = ($("#joinCodeInput").value || "").trim().replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
     const mode = $("#modeSelect").value;
     room.joinRoom({ roomCode: code, playerName: name, mode });
   });

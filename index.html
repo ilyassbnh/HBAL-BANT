@@ -59,11 +59,12 @@
       <div class="lobby-split">
         <div class="lobby-action-box">
           <h2>7EL TABLA</h2>
+          <input id="hostCodeInput" class="field-input" type="text" maxlength="10" placeholder="SMIT L'BIT (KHTIYARI)" />
           <button class="btn btn-primary" id="createRoomBtn">SAWEB BIT</button>
         </div>
         <div class="lobby-action-box">
           <h2>DKHOL L'TABLA</h2>
-          <input id="joinCodeInput" class="field-input" type="text" maxlength="6" placeholder="CODE D'LBIT" />
+          <input id="joinCodeInput" class="field-input" type="text" maxlength="10" placeholder="CODE D'LBIT" />
           <button class="btn btn-primary" id="joinRoomBtn">DKHOL</button>
         </div>
       </div>
@@ -85,6 +86,12 @@
           <span id="waitCount" class="mode-pill">1 / 4 L3ABA</span>
           <button class="btn btn-ghost" id="copyInviteBtn">NSAKH LIEN</button>
         </div>
+      </div>
+
+      <div class="wait-name-bar">
+        <label for="waitNameInput">SMITEK</label>
+        <input id="waitNameInput" class="field-input" type="text" maxlength="14" placeholder="SMITEK" />
+        <button class="btn btn-ghost" id="waitRenameBtn">BDEL</button>
       </div>
 
       <p class="lobby-sub" style="margin-bottom:8px;">

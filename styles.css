@@ -930,8 +930,15 @@ button.lobby-seat.is-ai:hover {
   gap: 8px;
 }
 
-.team-count-zone.is-team-a { border-left: 4px solid #36b385; }
-.team-count-zone.is-team-b { border-left: 4px solid #e07b42; }
+.team-count-zone.is-team-a {
+  border-color: rgba(54, 179, 133, 0.55);
+  background: rgba(20, 68, 52, 0.35);
+}
+
+.team-count-zone.is-team-b {
+  border-color: rgba(224, 123, 66, 0.55);
+  background: rgba(74, 38, 18, 0.32);
+}
 
 .zone-head {
   width: 100%;

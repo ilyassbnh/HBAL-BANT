@@ -386,22 +386,22 @@ function renderGameTable() {
   const banner = getEventBannerText(g);
   $("#eventBanner").textContent = banner;
 
-  // Deterministic messy scatter positions so rocks & sticks look naturally tossed on the table (not lined up)
+  // Squeezed, tight organic cluster around the center so rocks & sticks sit together like a real pile
   const SCATTER_SLOTS = [
-    { x: 14, y: 18, r: -28, s: 1.0 },
-    { x: 46, y: 10, r: 42, s: 0.94 },
-    { x: 76, y: 24, r: -14, s: 1.06 },
-    { x: 28, y: 46, r: 64, s: 0.96 },
-    { x: 60, y: 50, r: -48, s: 1.02 },
-    { x: 88, y: 12, r: 22, s: 0.92 },
-    { x: 10, y: 56, r: 35, s: 1.04 },
-    { x: 84, y: 54, r: -62, s: 0.98 },
-    { x: 38, y: 26, r: 18, s: 1.05 },
-    { x: 68, y: 34, r: -35, s: 0.95 },
-    { x: 20, y: 34, r: 52, s: 1.0 },
-    { x: 52, y: 38, r: -19, s: 1.04 },
-    { x: 78, y: 40, r: 75, s: 0.96 },
-    { x: 34, y: 60, r: -42, s: 0.98 },
+    { x: 46, y: 44, r: -24, s: 1.0 },
+    { x: 58, y: 38, r: 38, s: 0.96 },
+    { x: 36, y: 54, r: -14, s: 1.04 },
+    { x: 64, y: 54, r: 58, s: 0.96 },
+    { x: 48, y: 60, r: -46, s: 1.02 },
+    { x: 34, y: 36, r: 22, s: 0.94 },
+    { x: 54, y: 26, r: 35, s: 1.0 },
+    { x: 68, y: 42, r: -58, s: 0.98 },
+    { x: 42, y: 30, r: 18, s: 1.04 },
+    { x: 60, y: 66, r: -35, s: 0.95 },
+    { x: 28, y: 46, r: 50, s: 0.98 },
+    { x: 50, y: 48, r: -19, s: 1.02 },
+    { x: 72, y: 56, r: 72, s: 0.95 },
+    { x: 38, y: 66, r: -40, s: 0.98 },
   ];
 
   const renderMessyPieces = (rockCount, stickCount, seedOffset = 0) => {
@@ -715,13 +715,14 @@ function renderGameTable() {
     }
   }
 
-  // South seat (YOU) + neat Dealer Deck OR messy Eaten Pile + Your team's messy Rocks & Sticks!
+  // South seat (YOU): place Deck/Eaten Pile + Nameplate + Your Team's Rocks & Sticks cleanly in the bottom space!
   const myBonus = g.roundBonuses.find((b) => b.seat === southSeat);
   const myTeamCls = myPlayer.team === 0 ? "team-a" : "team-b";
   const mySidePileHTML =
     g.dealerSeat === southSeat
       ? renderDealerDeckHTML(g.deckCount)
       : renderEatenPileHTML(southSeat, myPlayer.eatenCount || 0);
+  const myDisplayName = myPlayer.name.toUpperCase() === "YOU" ? "YOU" : `${myPlayer.name} (YOU)`;
 
   $("#seatSouthInfo").innerHTML = `
     <div class="south-header-row">
@@ -729,7 +730,7 @@ function renderGameTable() {
       <div class="seat-plate ${myTeamCls} ${isMyTurn ? "is-active-turn" : ""}">
         <div class="seat-plate-row">
           <span class="team-dot ${myTeamCls}"></span>
-          <span class="seat-name">${myPlayer.name} (YOU)</span>
+          <span class="seat-name">${myDisplayName}</span>
           <span class="seat-role">${myPlayer.team === 0 ? "TEAM A" : "TEAM B"}</span>
           ${g.dealerSeat === southSeat ? `<span class="dealer-chip">DEALER</span>` : ""}
         </div>

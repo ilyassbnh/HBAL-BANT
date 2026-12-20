@@ -4,7 +4,7 @@ import { ICONS, renderCardHTML, renderCardBackHTML } from "./cards.js";
 import { sound } from "./audio.js";
 import { RoomManager } from "./network.js";
 import { initCalculator } from "./calculator.js";
-import { animatePlayMove, showCallout, runMaklaCountAnimation } from "./animator.js";
+import { animatePlayMove, showCallout, runMaklaCountAnimation, animateTokenTransfer } from "./animator.js";
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -149,6 +149,32 @@ function triggerEventAnimation(prevGame, game, mySeat) {
     if (tableCard) {
       tableCard.classList.add("is-just-landed");
     }
+  }
+
+  // Animate physical rocks (bount) & sticks (7bel) flying between Bank and team trays!
+  if (prevGame && prevGame.teams && game.teams) {
+    const myTeamIdx = teamOfSeat(mySeat ?? 0);
+    [0, 1].forEach((teamIdx) => {
+      const prevT = prevGame.teams[teamIdx];
+      const nextT = game.teams[teamIdx];
+      if (!prevT || !nextT) return;
+      const traySel = teamIdx === myTeamIdx ? "#myTokens" : "#oppTokens";
+
+      const dBount = nextT.bount - prevT.bount;
+      const dHbel = nextT.hbel - prevT.hbel;
+
+      if (dBount > 0) {
+        animateTokenTransfer({ tokenType: "bount", count: dBount, fromSelector: "#bankTray", toSelector: traySel, speedMult });
+      } else if (dBount < 0) {
+        animateTokenTransfer({ tokenType: "bount", count: Math.abs(dBount), fromSelector: traySel, toSelector: "#bankTray", speedMult });
+      }
+
+      if (dHbel > 0) {
+        animateTokenTransfer({ tokenType: "hbel", count: dHbel, fromSelector: "#bankTray", toSelector: traySel, speedMult });
+      } else if (dHbel < 0) {
+        animateTokenTransfer({ tokenType: "hbel", count: Math.abs(dHbel), fromSelector: traySel, toSelector: "#bankTray", speedMult });
+      }
+    });
   }
 }
 
@@ -362,11 +388,56 @@ function renderGameTable() {
   const banner = getEventBannerText(g);
   $("#eventBanner").textContent = banner;
 
+  // Helper to render physical rocks (bount) & sticks (7bel) for a team tray
+  const renderTokenPileHTML = (team, label, teamCls, trayId) => {
+    const rocks = Array.from({ length: Math.min(8, team.bount) }, () => `<span class="phys-token phys-rock">${ICONS.bount}</span>`).join("");
+    const sticks = Array.from({ length: Math.min(6, team.hbel) }, () => `<span class="phys-token phys-stick">${ICONS.hbel}</span>`).join("");
+    const hasBank = team.defa3Sghir > 0 || team.defa3Kbir > 0;
+    return `
+      <div class="token-tray ${teamCls}" id="${trayId}">
+        <div class="token-tray-head">
+          <span class="token-tray-title">${label}</span>
+          <span class="token-tray-nums">${team.bount}R · ${team.hbel}S</span>
+        </div>
+        <div class="token-pieces">
+          <div class="token-group">${rocks || `<span class="token-empty">0 ROCKS</span>`}</div>
+          <div class="token-group">${sticks || `<span class="token-empty">0 STICKS</span>`}</div>
+        </div>
+        ${
+          hasBank
+            ? `<div class="token-batches">
+                ${team.defa3Sghir ? `<span class="batch-chip">${ICONS.sghir} SGHIR</span>` : ""}
+                ${team.defa3Kbir ? `<span class="batch-chip">${ICONS.kbir} KBIR</span>` : ""}
+              </div>`
+            : ""
+        }
+      </div>
+    `;
+  };
+
+  const myTeamIdx = teamOfSeat(southSeat);
+  const oppTeamIdx = myTeamIdx === 0 ? 1 : 0;
+  const remRocks = Math.max(0, 8 - g.teams[0].bount - g.teams[1].bount);
+  const remSticks = Math.max(0, 6 - g.teams[0].hbel - g.teams[1].hbel);
+  const bankTrayHTML = `
+    <div class="token-tray is-bank" id="bankTray" title="Bank Pool: 8 Rocks & 6 Sticks">
+      <div class="token-tray-head">
+        <span class="token-tray-title">BANK</span>
+        <span class="token-tray-nums">${remRocks}/8R · ${remSticks}/6S</span>
+      </div>
+      <div class="token-pieces">
+        <div class="token-group">${Array.from({ length: remRocks }, () => `<span class="phys-token phys-rock">${ICONS.bount}</span>`).join("") || `<span class="token-empty">EMPTY</span>`}</div>
+        <div class="token-group">${Array.from({ length: remSticks }, () => `<span class="phys-token phys-stick">${ICONS.hbel}</span>`).join("") || `<span class="token-empty">EMPTY</span>`}</div>
+      </div>
+    </div>
+  `;
+
   // Render opponent & partner seats (North, West, East)
-  const renderOtherSeat = (elSelector, seatIdx, orientation) => {
+  const renderOtherSeat = (elSelector, seatIdx, orientation, extraTrayHTML = "") => {
     const p = g.players[seatIdx];
     const isTurn = g.phase === "PLAYING" && g.currentSeat === seatIdx;
     const isDealer = g.dealerSeat === seatIdx;
+    const isBankHolder = seatIdx === westSeat;
     const bonus = g.roundBonuses.find((b) => b.seat === seatIdx);
     const teamCls = p.team === 0 ? "team-a" : "team-b";
     const roleLabel = seatIdx === northSeat ? "PARTNER" : "OPPONENT";
@@ -379,17 +450,24 @@ function renderGameTable() {
           <span class="seat-name">${p.name}</span>
           <span class="seat-role">${roleLabel}</span>
           ${isDealer ? `<span class="dealer-chip">D</span>` : ""}
+          ${isBankHolder ? `<span class="bank-holder-chip">BANK</span>` : ""}
           ${isTurn ? `<span class="turn-dot" aria-label="Playing">PLAYING...</span>` : ""}
         </div>
         ${bonus ? `<div class="bonus-chip">${bonus.label}</div>` : ""}
       </div>
       <div class="other-hand is-${orientation}">${backs}</div>
+      ${extraTrayHTML}
     `;
   };
 
   renderOtherSeat("#seatNorth", northSeat, "horizontal");
-  renderOtherSeat("#seatWest", westSeat, "vertical");
-  renderOtherSeat("#seatEast", eastSeat, "vertical");
+  renderOtherSeat("#seatWest", westSeat, "vertical", bankTrayHTML);
+  renderOtherSeat(
+    "#seatEast",
+    eastSeat,
+    "vertical",
+    renderTokenPileHTML(g.teams[oppTeamIdx], g.teams[oppTeamIdx].name, oppTeamIdx === 0 ? "team-a" : "team-b", "oppTokens")
+  );
 
   // Compute capture preview if hovering a card in hand
   const hoveredCard =
@@ -516,21 +594,24 @@ function renderGameTable() {
     }
   }
 
-  // South seat (YOU)
+  // South seat (YOU) + Your team's physical Rocks & Sticks tray right beside you!
   const myBonus = g.roundBonuses.find((b) => b.seat === southSeat);
   const myTeamCls = myPlayer.team === 0 ? "team-a" : "team-b";
   $("#seatSouthInfo").innerHTML = `
-    <div class="seat-plate ${myTeamCls} ${isMyTurn ? "is-active-turn" : ""}">
-      <div class="seat-plate-row">
-        <span class="seat-name">${myPlayer.name} (YOU)</span>
-        <span class="seat-role">${myPlayer.team === 0 ? "TEAM A" : "TEAM B"}</span>
-        ${g.dealerSeat === southSeat ? `<span class="dealer-chip">DEALER</span>` : ""}
+    <div class="south-header-row">
+      <div class="seat-plate ${myTeamCls} ${isMyTurn ? "is-active-turn" : ""}">
+        <div class="seat-plate-row">
+          <span class="seat-name">${myPlayer.name} (YOU)</span>
+          <span class="seat-role">${myPlayer.team === 0 ? "TEAM A" : "TEAM B"}</span>
+          ${g.dealerSeat === southSeat ? `<span class="dealer-chip">DEALER</span>` : ""}
+        </div>
+        ${
+          myBonus
+            ? `<div class="bonus-chip">${myBonus.label}${myBonus.ranks ? ` (${myBonus.ranks.join("/")})` : ""}</div>`
+            : ""
+        }
       </div>
-      ${
-        myBonus
-          ? `<div class="bonus-chip">${myBonus.label}${myBonus.ranks ? ` (${myBonus.ranks.join("/")})` : ""}</div>`
-          : ""
-      }
+      ${renderTokenPileHTML(g.teams[myTeamIdx], `${g.teams[myTeamIdx].name} (YOU)`, myTeamCls, "myTokens")}
     </div>
   `;
 

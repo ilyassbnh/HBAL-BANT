@@ -2,7 +2,7 @@
 // Animates card flights from seats -> table, capture highlights -> team Makla pile,
 // and bold center callouts (DERBA, MISSA, 7BEL, 2 7BAL, 9A3A, ROUND DEAL).
 
-import { renderCardHTML, renderCardBackHTML } from "./cards.js";
+import { ICONS, renderCardHTML, renderCardBackHTML } from "./cards.js";
 import { teamOfSeat } from "./engine.js";
 import { sound } from "./audio.js";
 
@@ -205,6 +205,60 @@ function triggerEventCallouts(events, actorName) {
     showCallout("DERBA!", `${actorName} · +1 BOUNT`, "gold");
   } else if (types.has("MISSA")) {
     showCallout("MISSA!", `${actorName} CLEARED TABLE · +1 BOUNT`, "emerald");
+  }
+}
+
+/**
+ * Animate physical rocks (bount) or sticks (7bel) flying between the Bank tray
+ * and a team's physical token pile on the table!
+ */
+export function animateTokenTransfer({
+  tokenType = "bount", // "bount" (rock) | "hbel" (stick)
+  count = 1,
+  fromSelector = "#bankTray",
+  toSelector = "#myTokens",
+  speedMult = 1,
+}) {
+  if (count <= 0) return;
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+
+  const layer = getFxLayer();
+  const fromEl = document.querySelector(fromSelector);
+  const toEl = document.querySelector(toSelector);
+  if (!fromEl || !toEl) return;
+
+  const from = getCenterRect(fromEl);
+  const to = getCenterRect(toEl);
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const clamped = Math.min(count, 6);
+
+  for (let i = 0; i < clamped; i++) {
+    const el = document.createElement("div");
+    el.className = `fx-token fx-token-${tokenType}`;
+    el.innerHTML = tokenType === "hbel" ? ICONS.hbel : ICONS.bount;
+    el.style.left = `${from.x + (i % 2 === 0 ? -6 : 6)}px`;
+    el.style.top = `${from.y}px`;
+    layer.appendChild(el);
+
+    const anim = el.animate(
+      [
+        { transform: "translate(-50%, -50%) scale(0.75)", opacity: 0.7 },
+        {
+          transform: `translate(calc(-50% + ${dx * 0.5}px), calc(-50% + ${dy * 0.5 - 24}px)) scale(1.25)`,
+          opacity: 1,
+          offset: 0.5,
+        },
+        { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0.95)`, opacity: 0 },
+      ],
+      {
+        duration: Math.round(520 * speedMult),
+        delay: i * Math.round(90 * speedMult),
+        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+        fill: "forwards",
+      }
+    );
+    anim.onfinish = () => el.remove();
   }
 }
 

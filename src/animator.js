@@ -209,18 +209,21 @@ function triggerEventCallouts(events, actorName) {
 }
 
 /**
- * Dual-team Moroccan on-table Makla counting & 4-pile shuffle ritual:
- * - One player from Team A AND one player from Team B both count simultaneously
- *   at 4 cards/sec (250ms per card), tossing real FACE-UP cards into the 2x2 piles!
- * - Every card above 20 (#21, #22...) glows gold, plays a rising chime, and pops into the +1 BOUNT showcase
- * - Once all 40 cards are dealt into the 4 piles, the deck gathers and flies to the next dealer's seat!
+ * Separate-side Moroccan on-table Makla counting ritual:
+ * - YOUR team counts its captured cards FACE-UP into 4 piles right in front of YOU (bottom zone)
+ * - OPPONENT team counts its captured cards FACE-UP into 4 piles right in front of THEM (top zone)
+ * - Both count simultaneously at 4 cards/sec (250ms per card) — never mixed together during counting!
+ * - Every card above 20 (#21, #22...) glows gold, plays a rising chime, and pops into that team's +1 BOUNT row
+ * - After counting finishes, both teams' piles gather and fly to the next dealer's seat!
  */
 export function runMaklaCountAnimation({
   tableContainer,
-  capturedA = [],
-  capturedB = [],
-  teamARelPos = 0,
-  teamBRelPos = 1,
+  myTeamName,
+  oppTeamName,
+  myCaptured = [],
+  oppCaptured = [],
+  myRelPos = 0,
+  oppRelPos = 1,
   nextDealerRelPos = 1,
   nextDealerName,
   speedMult = 1,
@@ -236,27 +239,30 @@ export function runMaklaCountAnimation({
   };
 
   const layer = getFxLayer();
-  const countAEl = tableContainer.querySelector("#maklaCountA");
-  const countBEl = tableContainer.querySelector("#maklaCountB");
+  const myCountEl = tableContainer.querySelector("#maklaCountMy");
+  const oppCountEl = tableContainer.querySelector("#maklaCountOpp");
   const phaseEl = tableContainer.querySelector("#maklaPhaseLabel");
-  const piles = [0, 1, 2, 3].map((i) => tableContainer.querySelector(`#feltPile${i}`));
-  const pileCounts = [0, 0, 0, 0];
-  const specialRow = tableContainer.querySelector("#maklaSpecialCards");
+  const myPiles = [0, 1, 2, 3].map((i) => tableContainer.querySelector(`#myPile${i}`));
+  const oppPiles = [0, 1, 2, 3].map((i) => tableContainer.querySelector(`#oppPile${i}`));
+  const myPileCounts = [0, 0, 0, 0];
+  const oppPileCounts = [0, 0, 0, 0];
+  const mySpecialRow = tableContainer.querySelector("#mySpecialCards");
+  const oppSpecialRow = tableContainer.querySelector("#oppSpecialCards");
   const passBanner = tableContainer.querySelector("#deckPassBanner");
 
-  const fromAEl = document.querySelector(SEAT_SELECTORS[teamARelPos] || "#seatSouthInfo");
-  const fromBEl = document.querySelector(SEAT_SELECTORS[teamBRelPos] || "#seatEast");
+  const fromMyEl = document.querySelector(SEAT_SELECTORS[myRelPos] || "#seatSouthInfo");
+  const fromOppEl = document.querySelector(SEAT_SELECTORS[oppRelPos] || "#seatEast");
   const nextDealerEl = document.querySelector(SEAT_SELECTORS[nextDealerRelPos] || "#seatEast");
 
-  const totalA = capturedA.length;
-  const totalB = capturedB.length;
-  const extrasA = Math.max(0, totalA - 20);
-  const extrasB = Math.max(0, totalB - 20);
+  const totalMy = myCaptured.length;
+  const totalOpp = oppCaptured.length;
+  const extrasMy = Math.max(0, totalMy - 20);
+  const extrasOpp = Math.max(0, totalOpp - 20);
 
-  const renderFinalExtras = () => {
-    const extraList = extrasA > 0 ? capturedA.slice(20) : extrasB > 0 ? capturedB.slice(20) : [];
-    if (!specialRow || !extraList.length || specialRow.children.length >= extraList.length) return;
-    specialRow.innerHTML = extraList
+  const renderFinalExtras = (rowEl, cards) => {
+    const extraList = cards.slice(20);
+    if (!rowEl || !extraList.length || rowEl.children.length >= extraList.length) return;
+    rowEl.innerHTML = extraList
       .map(
         (card, idx) => `
         <div class="special-bount-wrap">
@@ -271,29 +277,18 @@ export function runMaklaCountAnimation({
   const finishNow = () => {
     cancelled = true;
     timers.forEach(clearTimeout);
-    if (countAEl) {
-      countAEl.textContent = `TEAM A: ${totalA}${extrasA > 0 ? ` (+${extrasA})` : ""}`;
-      if (extrasA > 0) countAEl.classList.add("is-winner-count");
+    if (myCountEl) {
+      myCountEl.textContent = `${myTeamName} (YOU): ${totalMy}${extrasMy > 0 ? ` (+${extrasMy} BOUNT)` : ""}`;
+      if (extrasMy > 0) myCountEl.classList.add("is-winner-count");
     }
-    if (countBEl) {
-      countBEl.textContent = `TEAM B: ${totalB}${extrasB > 0 ? ` (+${extrasB})` : ""}`;
-      if (extrasB > 0) countBEl.classList.add("is-winner-count");
+    if (oppCountEl) {
+      oppCountEl.textContent = `${oppTeamName}: ${totalOpp}${extrasOpp > 0 ? ` (+${extrasOpp} BOUNT)` : ""}`;
+      if (extrasOpp > 0) oppCountEl.classList.add("is-winner-count");
     }
-    if (phaseEl) phaseEl.textContent = "ALL 40 CARDS COUNTED & SHUFFLED";
-    piles.forEach((p, idx) => {
-      if (!p) return;
-      p.classList.add("is-gathered");
-      const badge = p.querySelector(".felt-pile-count");
-      if (badge) badge.textContent = "10";
-      const stack = p.querySelector(".felt-pile-stack");
-      if (stack && !stack.children.length) {
-        const sample = capturedA[idx] || capturedB[idx];
-        if (sample) {
-          stack.innerHTML = `<div class="felt-faceup-card">${renderCardHTML(sample, { compact: true })}</div>`;
-        }
-      }
-    });
-    renderFinalExtras();
+    if (phaseEl) phaseEl.textContent = "COUNT COMPLETE · DECK PASSED";
+    [...myPiles, ...oppPiles].forEach((p) => p?.classList.add("is-gathered"));
+    renderFinalExtras(mySpecialRow, myCaptured);
+    renderFinalExtras(oppSpecialRow, oppCaptured);
     if (passBanner) {
       passBanner.classList.add("is-visible");
       passBanner.textContent = `DECK PASSED TO NEXT DEALER: ${nextDealerName}`;
@@ -312,7 +307,7 @@ export function runMaklaCountAnimation({
     const to = getCenterRect(pileEl);
     const dx = to.x - from.x;
     const dy = to.y - from.y;
-    const rot = (Math.random() * 12 - 6).toFixed(1);
+    const rot = (Math.random() * 10 - 5).toFixed(1);
 
     const el = document.createElement("div");
     el.className = `fx-card fx-faceup-fly ${isSpecial ? "fx-special-faceup" : ""}`;
@@ -323,33 +318,32 @@ export function runMaklaCountAnimation({
 
     const anim = el.animate(
       [
-        { transform: "translate(-50%, -50%) scale(0.7) rotate(-10deg)", opacity: 0.75 },
+        { transform: "translate(-50%, -50%) scale(0.72) rotate(-8deg)", opacity: 0.75 },
         { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1) rotate(${rot}deg)`, opacity: 1 },
       ],
-      { duration: Math.round(200 * speedMult), easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" }
+      { duration: Math.round(190 * speedMult), easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" }
     );
     anim.onfinish = () => el.remove();
   }
 
-  function landFaceUpOnPile(pileIdx, card, cardNum, isSpecial) {
-    const pile = piles[pileIdx];
-    pileCounts[pileIdx]++;
+  function landFaceUpOnPile(pilesArr, countsArr, pileIdx, card, cardNum, isSpecial) {
+    const pile = pilesArr[pileIdx];
+    countsArr[pileIdx]++;
     if (!pile) return;
     const stack = pile.querySelector(".felt-pile-stack");
     if (stack) {
       const rot = ((cardNum * 7) % 11) - 5;
       const cardEl = document.createElement("div");
       cardEl.className = `felt-faceup-card ${isSpecial ? "is-special" : ""}`;
-      cardEl.style.transform = `translateY(${-Math.min(8, pileCounts[pileIdx] * 0.8)}px) rotate(${rot}deg)`;
+      cardEl.style.transform = `translateY(${-Math.min(7, countsArr[pileIdx] * 0.9)}px) rotate(${rot}deg)`;
       cardEl.innerHTML = renderCardHTML(card, { compact: true });
       stack.appendChild(cardEl);
-      // Keep max 3 DOM layers per pile for crisp performance while preserving stack depth look
       while (stack.children.length > 3) {
         stack.removeChild(stack.firstChild);
       }
     }
     const badge = pile.querySelector(".felt-pile-count");
-    if (badge) badge.textContent = String(pileCounts[pileIdx]);
+    if (badge) badge.textContent = String(countsArr[pileIdx]);
     pile.classList.remove("is-bump", "is-special-bump");
     void pile.offsetWidth;
     pile.classList.add(isSpecial ? "is-special-bump" : "is-bump");
@@ -358,119 +352,116 @@ export function runMaklaCountAnimation({
   // 4 cards per second per team = 250ms step!
   const stepMs = Math.round(250 * speedMult);
   const halfStep = Math.round(stepMs / 2);
-  const maxLen = Math.max(totalA, totalB);
+  const maxLen = Math.max(totalMy, totalOpp);
   const startOffset = Math.round(220 * speedMult);
 
   for (let i = 0; i < maxLen; i++) {
-    const tA = startOffset + i * stepMs;
-    const tB = tA + halfStep;
+    const tMy = startOffset + i * stepMs;
+    const tOpp = tMy + halfStep;
 
-    // Team A's player tosses card #i+1 face-up into piles 0 -> 1 -> 2 -> 3
-    if (i < totalA) {
-      const card = capturedA[i];
+    // YOUR team counts in front of YOU (myPiles 0..3)
+    if (i < totalMy) {
+      const card = myCaptured[i];
       const num = i + 1;
       const isSpecial = num > 20;
       const pileIdx = i % 4;
       later(() => {
-        flyFaceUpCard(fromAEl, piles[pileIdx], card, isSpecial);
-        landFaceUpOnPile(pileIdx, card, num, isSpecial);
-        if (countAEl) {
-          countAEl.textContent = isSpecial
-            ? `TEAM A: ${num} (+${num - 20})`
-            : `TEAM A: ${num}`;
-          if (isSpecial) countAEl.classList.add("is-winner-count");
+        flyFaceUpCard(fromMyEl, myPiles[pileIdx], card, isSpecial);
+        landFaceUpOnPile(myPiles, myPileCounts, pileIdx, card, num, isSpecial);
+        if (myCountEl) {
+          myCountEl.textContent = isSpecial
+            ? `${myTeamName} (YOU): ${num} (+${num - 20} BOUNT)`
+            : `${myTeamName} (YOU): ${num}`;
+          if (isSpecial) myCountEl.classList.add("is-winner-count");
         }
         if (isSpecial) {
           if (phaseEl) {
-            phaseEl.textContent = `TEAM A ABOVE 20 — SPECIAL BOUNT CARDS!`;
+            phaseEl.textContent = `${myTeamName} ABOVE 20 — SPECIAL BOUNT CARDS!`;
             phaseEl.classList.add("is-gold");
           }
-          if (specialRow) {
+          if (mySpecialRow) {
             const wrap = document.createElement("div");
             wrap.className = "special-bount-wrap is-pop";
             wrap.innerHTML = `
               ${renderCardHTML(card, { compact: true })}
               <span class="special-bount-badge">#${num} +1</span>
             `;
-            specialRow.appendChild(wrap);
+            mySpecialRow.appendChild(wrap);
           }
           sound.playBountTick(num - 21);
         } else {
           sound.playCountTick(num);
         }
-      }, tA);
+      }, tMy);
     }
 
-    // Team B's player tosses card #i+1 face-up into piles 2 -> 3 -> 0 -> 1
-    if (i < totalB) {
-      const card = capturedB[i];
+    // OPPONENT team counts in front of THEM (oppPiles 0..3)
+    if (i < totalOpp) {
+      const card = oppCaptured[i];
       const num = i + 1;
       const isSpecial = num > 20;
-      const pileIdx = (i + 2) % 4;
+      const pileIdx = i % 4;
       later(() => {
-        flyFaceUpCard(fromBEl, piles[pileIdx], card, isSpecial);
-        landFaceUpOnPile(pileIdx, card, num, isSpecial);
-        if (countBEl) {
-          countBEl.textContent = isSpecial
-            ? `TEAM B: ${num} (+${num - 20})`
-            : `TEAM B: ${num}`;
-          if (isSpecial) countBEl.classList.add("is-winner-count");
+        flyFaceUpCard(fromOppEl, oppPiles[pileIdx], card, isSpecial);
+        landFaceUpOnPile(oppPiles, oppPileCounts, pileIdx, card, num, isSpecial);
+        if (oppCountEl) {
+          oppCountEl.textContent = isSpecial
+            ? `${oppTeamName}: ${num} (+${num - 20} BOUNT)`
+            : `${oppTeamName}: ${num}`;
+          if (isSpecial) oppCountEl.classList.add("is-winner-count");
         }
         if (isSpecial) {
           if (phaseEl) {
-            phaseEl.textContent = `TEAM B ABOVE 20 — SPECIAL BOUNT CARDS!`;
+            phaseEl.textContent = `${oppTeamName} ABOVE 20 — SPECIAL BOUNT CARDS!`;
             phaseEl.classList.add("is-gold");
           }
-          if (specialRow) {
+          if (oppSpecialRow) {
             const wrap = document.createElement("div");
             wrap.className = "special-bount-wrap is-pop";
             wrap.innerHTML = `
               ${renderCardHTML(card, { compact: true })}
               <span class="special-bount-badge">#${num} +1</span>
             `;
-            specialRow.appendChild(wrap);
+            oppSpecialRow.appendChild(wrap);
           }
           sound.playBountTick(num - 21);
         } else {
           sound.playCountTick(num + 2);
         }
-      }, tB);
+      }, tOpp);
     }
   }
 
-  const endCountMs = startOffset + maxLen * stepMs + Math.round(320 * speedMult);
+  const endCountMs = startOffset + maxLen * stepMs + Math.round(350 * speedMult);
 
-  // Gather all 4 piles & fly the 40-card deck to the NEXT DEALER'S seat!
+  // Gather both teams' piles and pass the 40-card deck to the NEXT DEALER'S seat!
   later(() => {
-    if (phaseEl) phaseEl.textContent = "GATHERING 4 PILES & PASSING DECK...";
-    const centerPoint = getCenterRect(tableContainer.querySelector(".felt-2x2"));
-    piles.forEach((p) => {
-      if (!p) return;
-      p.classList.add("is-gathered");
-      const badge = p.querySelector(".felt-pile-count");
-      if (badge) badge.textContent = "10";
-    });
+    if (phaseEl) phaseEl.textContent = "GATHERING DECK FOR NEXT DEALER...";
+    [...myPiles, ...oppPiles].forEach((p) => p?.classList.add("is-gathered"));
     sound.playDeckPass();
 
     const dest = getCenterRect(nextDealerEl);
-    const deckEl = document.createElement("div");
-    deckEl.className = "fx-card fx-deck-pass";
-    deckEl.innerHTML = renderCardBackHTML();
-    deckEl.style.left = `${centerPoint.x}px`;
-    deckEl.style.top = `${centerPoint.y}px`;
-    layer.appendChild(deckEl);
+    [tableContainer.querySelector("#myZone"), tableContainer.querySelector("#oppZone")].forEach((zoneEl, idx) => {
+      if (!zoneEl) return;
+      const origin = getCenterRect(zoneEl);
+      const deckEl = document.createElement("div");
+      deckEl.className = "fx-card fx-deck-pass";
+      deckEl.innerHTML = renderCardBackHTML({ compact: true });
+      deckEl.style.left = `${origin.x}px`;
+      deckEl.style.top = `${origin.y}px`;
+      layer.appendChild(deckEl);
 
-    const ddx = dest.x - centerPoint.x;
-    const ddy = dest.y - centerPoint.y;
-    const passAnim = deckEl.animate(
-      [
-        { transform: "translate(-50%, -50%) scale(1.08) rotate(0deg)", opacity: 1 },
-        { transform: `translate(calc(-50% + ${ddx}px), calc(-50% + ${ddy}px)) scale(0.75) rotate(12deg)`, opacity: 0.9 },
-        { transform: `translate(calc(-50% + ${ddx}px), calc(-50% + ${ddy}px)) scale(0.6) rotate(12deg)`, opacity: 0 },
-      ],
-      { duration: Math.round(680 * speedMult), easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" }
-    );
-    passAnim.onfinish = () => deckEl.remove();
+      const ddx = dest.x - origin.x;
+      const ddy = dest.y - origin.y;
+      const passAnim = deckEl.animate(
+        [
+          { transform: "translate(-50%, -50%) scale(1.1) rotate(0deg)", opacity: 1 },
+          { transform: `translate(calc(-50% + ${ddx}px), calc(-50% + ${ddy}px)) scale(0.7) rotate(${idx === 0 ? 12 : -12}deg)`, opacity: 0 },
+        ],
+        { duration: Math.round(640 * speedMult), delay: idx * 90, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" }
+      );
+      passAnim.onfinish = () => deckEl.remove();
+    });
   }, endCountMs);
 
   later(() => {
@@ -479,7 +470,7 @@ export function runMaklaCountAnimation({
       passBanner.textContent = `DECK PASSED TO NEXT DEALER: ${nextDealerName}`;
     }
     if (onComplete) onComplete();
-  }, endCountMs + Math.round(650 * speedMult));
+  }, endCountMs + Math.round(680 * speedMult));
 
   return finishNow;
 }

@@ -400,7 +400,7 @@ function renderGameTable() {
     hoveredCard ? getCapturePreview(g.table, hoveredCard).map((c) => c.id) : []
   );
 
-  // Table felt cards (or On-Table 2x2 Dual-Team Face-Up Makla Counting Stage during DEAL_SUMMARY)
+  // Table felt cards (or Separate-Side Face-Up Makla Counting Zones during DEAL_SUMMARY)
   const tableEl = $("#tableCards");
   if (g.phase === "DEAL_SUMMARY" && g.dealSummary) {
     const ds = g.dealSummary;
@@ -408,9 +408,15 @@ function renderGameTable() {
     const nextDealerSeat = (ds.dealerSeat + 1) % 4;
     const nextDealerName = g.players[nextDealerSeat]?.name || "NEXT PLAYER";
     const nextDealerRelPos = (nextDealerSeat - southSeat + 4) % 4;
-    // One player from Team A (South if you're Team A, else East) and one from Team B
-    const teamARelPos = teamOfSeat(southSeat) === 0 ? 0 : 1;
-    const teamBRelPos = teamOfSeat(southSeat) === 1 ? 0 : 1;
+
+    const myTeamIdx = teamOfSeat(southSeat);
+    const oppTeamIdx = myTeamIdx === 0 ? 1 : 0;
+    const myTeamName = g.teams[myTeamIdx].name;
+    const oppTeamName = g.teams[oppTeamIdx].name;
+    const myCaptured = myTeamIdx === 0 ? ds.capturedA || [] : ds.capturedB || [];
+    const oppCaptured = oppTeamIdx === 0 ? ds.capturedA || [] : ds.capturedB || [];
+    const myCls = myTeamIdx === 0 ? "is-team-a" : "is-team-b";
+    const oppCls = oppTeamIdx === 0 ? "is-team-a" : "is-team-b";
 
     if (appState.lastDealSummaryKey !== summaryKey) {
       appState.lastDealSummaryKey = summaryKey;
@@ -419,31 +425,46 @@ function renderGameTable() {
         appState.cancelMaklaAnim = null;
       }
 
+      const renderPileRow = (prefix) =>
+        [0, 1, 2, 3]
+          .map(
+            (i) =>
+              `<div class="felt-pile is-row-pile" id="${prefix}Pile${i}"><div class="felt-pile-stack"></div><span class="felt-pile-count">0</span></div>`
+          )
+          .join("");
+
       tableEl.classList.add("is-counting");
       tableEl.innerHTML = `
         <div class="felt-count-stage">
-          <div class="felt-count-top">
-            <span id="maklaCountA" class="team-live-pill is-team-a">TEAM A: 0</span>
+          <!-- OPPONENT COUNTING ZONE (IN FRONT OF OPPONENTS) -->
+          <div class="team-count-zone ${oppCls}" id="oppZone">
+            <div class="zone-head">
+              <span id="maklaCountOpp" class="team-live-pill ${oppCls}">${oppTeamName}: 0</span>
+              <span class="zone-tag">OPPONENT SIDE</span>
+            </div>
+            <div class="felt-row-4">${renderPileRow("opp")}</div>
+            <div id="oppSpecialCards" class="makla-special-cards"></div>
+          </div>
+
+          <!-- CENTER STATUS & ACTION STRIP -->
+          <div class="felt-mid-strip">
             <span class="felt-qaa-pill">9A3A: ${ds.qaaResult}</span>
-            <span id="maklaCountB" class="team-live-pill is-team-b">TEAM B: 0</span>
+            <span id="maklaPhaseLabel" class="makla-phase">EACH TEAM COUNTS FACE-UP ON ITS SIDE...</span>
+            <div class="felt-count-actions">
+              <button class="btn btn-ghost" id="skipCountBtn">SKIP</button>
+              <button class="btn btn-primary" id="nextDealBtn" disabled>COUNTING...</button>
+            </div>
           </div>
-          <div class="felt-cycle-row">
-            <span id="maklaPhaseLabel" class="makla-phase">BOTH TEAMS COUNTING FACE-UP INTO 4 PILES...</span>
-          </div>
-
-          <div class="felt-2x2">
-            <div class="felt-pile" id="feltPile0"><div class="felt-pile-stack"></div><span class="felt-pile-count">0</span></div>
-            <div class="felt-pile" id="feltPile1"><div class="felt-pile-stack"></div><span class="felt-pile-count">0</span></div>
-            <div class="felt-pile" id="feltPile3"><div class="felt-pile-stack"></div><span class="felt-pile-count">0</span></div>
-            <div class="felt-pile" id="feltPile2"><div class="felt-pile-stack"></div><span class="felt-pile-count">0</span></div>
-          </div>
-
-          <div id="maklaSpecialCards" class="makla-special-cards"></div>
           <div id="deckPassBanner" class="deck-pass-banner"></div>
 
-          <div class="felt-count-actions">
-            <button class="btn btn-ghost" id="skipCountBtn">SKIP</button>
-            <button class="btn btn-primary" id="nextDealBtn" disabled>COUNTING CARDS...</button>
+          <!-- YOUR TEAM COUNTING ZONE (IN FRONT OF YOU) -->
+          <div class="team-count-zone ${myCls}" id="myZone">
+            <div class="zone-head">
+              <span id="maklaCountMy" class="team-live-pill ${myCls}">${myTeamName} (YOU): 0</span>
+              <span class="zone-tag">YOUR SIDE</span>
+            </div>
+            <div class="felt-row-4">${renderPileRow("my")}</div>
+            <div id="mySpecialCards" class="makla-special-cards"></div>
           </div>
         </div>
       `;
@@ -460,10 +481,12 @@ function renderGameTable() {
 
       const finishAnim = runMaklaCountAnimation({
         tableContainer: tableEl,
-        capturedA: ds.capturedA || [],
-        capturedB: ds.capturedB || [],
-        teamARelPos,
-        teamBRelPos,
+        myTeamName,
+        oppTeamName,
+        myCaptured,
+        oppCaptured,
+        myRelPos: 0,
+        oppRelPos: 1,
         nextDealerRelPos,
         nextDealerName,
         speedMult: appState.speed === "fast" ? 0.6 : 1,

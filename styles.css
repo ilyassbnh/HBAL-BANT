@@ -918,6 +918,60 @@ button.lobby-seat.is-ai:hover {
   transform: scale(1.18);
 }
 
+.team-count-zone {
+  width: 100%;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.team-count-zone.is-team-a { border-left: 4px solid #36b385; }
+.team-count-zone.is-team-b { border-left: 4px solid #e07b42; }
+
+.zone-head {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.zone-tag {
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  opacity: 0.65;
+}
+
+.felt-row-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  width: 100%;
+  max-width: 340px;
+  justify-items: center;
+}
+
+.felt-pile.is-row-pile {
+  width: 72px;
+  height: 86px;
+}
+
+.felt-mid-strip {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 2px;
+}
+
 .felt-2x2 {
   display: grid;
   grid-template-columns: repeat(2, 86px);

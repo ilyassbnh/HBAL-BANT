@@ -1615,6 +1615,10 @@ button.lobby-seat.is-ai:hover { opacity: 0.85; }
   .seat-diagram {
     gap: 6px;
   }
+  .seat-player-name {
+    font-size: 0.82rem;
+    word-break: break-word;
+  }
   .game-view {
     padding: 4px;
     gap: 0;
@@ -1624,7 +1628,7 @@ button.lobby-seat.is-ai:hover { opacity: 0.85; }
   /* Tall minimalist portrait table: cards on ALL 4 sides (North, West, East, South)! */
   .table-arena {
     display: grid;
-    grid-template-columns: 56px 1fr 56px;
+    grid-template-columns: 68px minmax(0, 1fr) 68px;
     grid-template-rows: auto 1fr auto;
     border-width: 5px;
     border-radius: 16px;
@@ -1640,17 +1644,20 @@ button.lobby-seat.is-ai:hover { opacity: 0.85; }
     grid-column: 1;
     grid-row: 2;
     justify-content: center;
+    min-width: 0;
   }
   .seat-east {
     grid-column: 3;
     grid-row: 2;
     justify-content: center;
+    min-width: 0;
   }
   .table-center {
     grid-column: 2;
     grid-row: 2;
     padding: 2px;
     gap: 4px;
+    min-width: 0;
   }
   .seat-south {
     grid-column: 1 / -1;
@@ -1661,11 +1668,11 @@ button.lobby-seat.is-ai:hover { opacity: 0.85; }
   /* Rotate West & East hands vertically along the left & right edges of the tall table */
   .seat-west .other-hand.is-fanned {
     transform: rotate(90deg);
-    margin: 14px 0;
+    margin: 18px 0;
   }
   .seat-east .other-hand.is-fanned {
     transform: rotate(-90deg);
-    margin: 14px 0;
+    margin: 18px 0;
   }
   .seat-west .seat-hand-row,
   .seat-east .seat-hand-row {
@@ -1680,16 +1687,30 @@ button.lobby-seat.is-ai:hover { opacity: 0.85; }
   .pile-mini-label {
     display: none;
   }
+  .seat-plate {
+    position: relative;
+    z-index: 2;
+    background: rgba(250, 246, 238, 0.92);
+    border: 1px solid rgba(71, 49, 35, 0.18);
+    border-radius: 8px;
+    padding: 3px 5px;
+    max-width: 100%;
+  }
+  .seat-plate-row {
+    gap: 4px;
+  }
   .seat-name {
-    font-size: 0.7rem;
-    max-width: 54px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font-size: 0.72rem;
+    line-height: 1.15;
+    max-width: 100%;
+    white-space: normal;
+    word-break: break-word;
+    text-align: center;
   }
   .seat-south .seat-name,
   .seat-north .seat-name {
     max-width: none;
+    white-space: nowrap;
   }
   .seat-with-tokens {
     flex-direction: column;
@@ -1745,15 +1766,15 @@ button.lobby-seat.is-ai:hover { opacity: 0.85; }
     margin-left: -12px;
   }
   .table-cards {
-    grid-template-columns: repeat(3, 62px);
+    grid-template-columns: repeat(3, 56px);
     gap: 5px;
     padding: 4px 2px;
-    min-height: 104px;
+    min-height: 96px;
   }
   .table-cards .mcard,
   .table-slot-empty {
-    width: 62px;
-    height: 93px;
+    width: 56px;
+    height: 84px;
   }
   .felt-row-4 {
     gap: 4px;

@@ -417,6 +417,10 @@ export class RoomManager {
         }
         seatIdx = this.seats.findIndex((s) => s === null);
         if (seatIdx === -1) {
+          // If a bot is holding a seat in the waiting room, let the real friend replace the bot!
+          seatIdx = this.seats.findIndex((s) => s && s.isAI);
+        }
+        if (seatIdx === -1) {
           this._sendToGuest(msg.clientId, {
             type: "ERROR",
             message: `L'bit 3amer (${this.seats.length}/${this.seats.length} l3aba).`,

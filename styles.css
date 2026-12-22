@@ -438,6 +438,26 @@ button.lobby-seat.is-ai:hover { opacity: 0.85; }
   cursor: pointer;
 }
 
+.seat-add-bot-btn {
+  margin-top: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1.5px solid var(--indigo);
+  background: #fff;
+  color: var(--indigo);
+  font-family: var(--font-sans);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.seat-add-bot-btn:hover {
+  background: var(--indigo);
+  color: #fff;
+}
+
 .seat-team-tag { font-size: 0.7rem; font-weight: 800; color: var(--ink-soft); }
 .seat-player-name { font-family: var(--font-display); font-size: 0.94rem; }
 .seat-sub { font-size: 0.7rem; color: var(--ink-soft); }

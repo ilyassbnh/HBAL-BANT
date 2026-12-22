@@ -292,15 +292,15 @@ function renderWaitingRoom() {
   const maxPlayers = is1v1 ? 2 : 4;
   const filledCount = appState.seats.filter(Boolean).length;
   $("#waitRoomCode").textContent = appState.roomCode || "----";
-  $("#waitFormatPill").textContent = is1v1 ? "1V1 · 4-4-4-4-4" : "2V2 · 4-3-3";
+  $("#waitFormatPill").textContent = is1v1 ? "1V1" : "2V2";
   $("#waitModePill").textContent = appState.mode === "local" ? "LOCAL" : "ONLINE";
   $("#waitCount").textContent = `${filledCount} / ${maxPlayers} L3ABA`;
 
   const waitSub = $("#waitSub");
   if (waitSub) {
     waitSub.textContent = is1v1
-      ? "Matsh 1v1 (4-4-4-4-4). Bark 3la blasa khawya bach tbdl blastek."
-      : "Friq A (Lfo9 o Lta7t) ded Friq B (Lisr o Limn). Bark 3la ay blasa khawya bach tbdl blastek.";
+      ? "Matsh 1v1. Bark 3la blasa khawya bach tbdl blastek."
+      : "Friq A (Lfo9 o Lta7t) ded Friq B (Lisr o Limn). Ila knto 3 s7ab, t9dro tzido Bot f'blasa 4.";
   }
 
   const seatLabels = is1v1
@@ -341,6 +341,16 @@ function renderWaitingRoom() {
           </div>
         `;
       }
+      if (appState.isHost) {
+        return `
+          <div class="lobby-seat is-open ${teamCls}" data-seat="${seat}" data-pos="${pos.toLowerCase()}">
+            <span class="seat-team-tag">${team} · BLASA ${seat + 1}</span>
+            <strong class="seat-player-name">BLASA KHAWYA</strong>
+            <span class="seat-sub">BARK BACH TGLS HNA</span>
+            <button type="button" class="seat-add-bot-btn" data-add-ai="${seat}">+ ZID BOT</button>
+          </div>
+        `;
+      }
       return `
         <button class="lobby-seat is-open ${teamCls}" data-seat="${seat}" data-pos="${pos.toLowerCase()}">
           <span class="seat-team-tag">${team} · BLASA ${seat + 1}</span>
@@ -351,9 +361,16 @@ function renderWaitingRoom() {
     })
     .join("");
 
-  grid.querySelectorAll("button.lobby-seat.is-open").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      room.switchSeat(Number(btn.dataset.seat));
+  grid.querySelectorAll(".lobby-seat.is-open").forEach((el) => {
+    el.addEventListener("click", () => {
+      room.switchSeat(Number(el.dataset.seat));
+    });
+  });
+
+  grid.querySelectorAll("button[data-add-ai]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      room.toggleAISeat(Number(btn.dataset.addAi));
     });
   });
 
@@ -366,6 +383,8 @@ function renderWaitingRoom() {
   const fillBtn = $("#fillAiBtn");
   if (appState.isHost && filledCount < maxPlayers) {
     fillBtn.style.display = "inline-flex";
+    fillBtn.textContent =
+      !is1v1 && filledCount === 3 ? "ZID BOT (3 S7AB + 1 BOT)" : "3EMER B'BOTS";
   } else {
     fillBtn.style.display = "none";
   }

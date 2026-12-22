@@ -1,4 +1,4 @@
-// Hbal o Bant — Pure 2v2 Moroccan Card Game Rules Engine
+// Hbal o Bant — Pure 2v2 & 1v1 Moroccan Card Game Rules Engine
 // Zero DOM dependencies. Deterministic seeded RNG. Authoritative state machine.
 
 export const SUITS = [
@@ -11,7 +11,12 @@ export const SUITS = [
 export const RANKS = [1, 2, 3, 4, 5, 6, 7, 10, 11, 12];
 export const RANK_INDEX = Object.fromEntries(RANKS.map((r, i) => [r, i]));
 
-export const ROUND_DEAL_COUNTS = [4, 3, 3]; // 4 + 3 + 3 = 10 cards/player * 4 = 40 cards
+export const ROUND_DEAL_COUNTS = [4, 3, 3]; // 2v2: 4 + 3 + 3 = 10 cards/player * 4 = 40 cards
+export const ROUND_DEAL_COUNTS_1V1 = [4, 4, 4, 4, 4]; // 1v1: 4 * 5 = 20 cards/player * 2 = 40 cards
+export const GAME_FORMATS = {
+  "2v2": { playerCount: 4, roundDealCounts: ROUND_DEAL_COUNTS },
+  "1v1": { playerCount: 2, roundDealCounts: ROUND_DEAL_COUNTS_1V1 },
+};
 export const WIN_TOTAL_POINTS = 41;
 export const ENDGAME_BOUNT_LIMIT = 3;
 export const ENDGAME_DISABLED_BONUSES = new Set(["RONDA", "DOUBLE RONDA", "MISSA", "TRINGA"]);
@@ -241,29 +246,52 @@ export function getCapturePreview(table, card) {
 }
 
 export function createInitialGameState({
-  players = ["Player 1", "Player 2", "Player 3", "Player 4"],
+  players = null,
+  format = null,
   seed = Date.now(),
   startingDealer = 0,
 } = {}) {
+  const resolvedFormat =
+    format === "1v1" || (!format && Array.isArray(players) && players.length === 2)
+      ? "1v1"
+      : "2v2";
+  const cfg = GAME_FORMATS[resolvedFormat];
+  const playerCount = cfg.playerCount;
+  const roundDealCounts = cfg.roundDealCounts.slice();
+  const defaultPlayers =
+    resolvedFormat === "1v1"
+      ? ["Player 1", "Player 2"]
+      : ["Player 1", "Player 2", "Player 3", "Player 4"];
+  const playerNames = (players && players.length === playerCount ? players : defaultPlayers).slice(0, playerCount);
+
   const state = {
+    format: resolvedFormat,
+    playerCount,
+    roundDealCounts,
     seed: seed >>> 0,
     rngStep: 0,
     phase: "PLAYING", // PLAYING | DEAL_SUMMARY | GAME_OVER
     dealNumber: 0,
-    roundIndex: 0, // 0 (4 cards), 1 (3 cards), 2 (3 cards)
-    dealerSeat: (startingDealer - 1 + 4) % 4, // incremented on startNewDeal
+    roundIndex: 0, // 2v2: 0..2 (4-3-3), 1v1: 0..4 (4-4-4-4-4)
+    dealerSeat: (startingDealer - 1 + playerCount) % playerCount, // incremented on startNewDeal
     currentSeat: 0,
-    players: players.map((name, seat) => ({
+    players: playerNames.map((name, seat) => ({
       seat,
       name,
       team: teamOfSeat(seat),
       hand: [],
       eatenCount: 0,
     })),
-    teams: [
-      { name: "FRIQ A", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0, captured: [] },
-      { name: "FRIQ B", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0, captured: [] },
-    ],
+    teams:
+      resolvedFormat === "1v1"
+        ? [
+            { name: playerNames[0].toUpperCase(), bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0, captured: [] },
+            { name: playerNames[1].toUpperCase(), bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0, captured: [] },
+          ]
+        : [
+            { name: "FRIQ A", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0, captured: [] },
+            { name: "FRIQ B", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0, captured: [] },
+          ],
     deck: [],
     table: [],
     lastCapturerSeat: null,
@@ -333,7 +361,7 @@ export function startNewDeal(state) {
   if (state.winnerTeam !== null) return;
 
   state.dealNumber += 1;
-  state.dealerSeat = (state.dealerSeat + 1) % 4;
+  state.dealerSeat = (state.dealerSeat + 1) % state.playerCount;
   state.roundIndex = 0;
   state.phase = "PLAYING";
   state.dealSummary = null;
@@ -357,12 +385,13 @@ export function startNewDeal(state) {
 }
 
 function dealRound(state) {
-  const cardsPerPlayer = ROUND_DEAL_COUNTS[state.roundIndex];
-  const isFirstRound = state.roundIndex === 0;
+  const n = state.playerCount;
+  const cardsPerPlayer = state.roundDealCounts[state.roundIndex];
+  const isFourCardRound = cardsPerPlayer >= 4;
 
   // Deal starting from player after dealer, ending with dealer
-  for (let offset = 1; offset <= 4; offset++) {
-    const seat = (state.dealerSeat + offset) % 4;
+  for (let offset = 1; offset <= n; offset++) {
+    const seat = (state.dealerSeat + offset) % n;
     const hand = [];
     for (let c = 0; c < cardsPerPlayer; c++) {
       hand.push(state.deck.pop());
@@ -371,7 +400,7 @@ function dealRound(state) {
     state.players[seat].hand = hand;
   }
 
-  state.currentSeat = (state.dealerSeat + 1) % 4;
+  state.currentSeat = (state.dealerSeat + 1) % n;
   state.roundBonuses = [];
   state.roundBonusesResolved = false;
   state.tiedRondaStealTeam = null;
@@ -382,10 +411,10 @@ function dealRound(state) {
   if (isFirstEverRound) {
     pushHistory(state, "AWEL JAWLA — RONDA O TRINGA MA KAYT7SBOUCH", "limit");
   } else {
-    // Auto-detect hand bonuses for all 4 players
-    for (let offset = 1; offset <= 4; offset++) {
-      const seat = (state.dealerSeat + offset) % 4;
-      const bonus = detectHandBonus(state.players[seat].hand, isFirstRound);
+    // Auto-detect hand bonuses for all players
+    for (let offset = 1; offset <= n; offset++) {
+      const seat = (state.dealerSeat + offset) % n;
+      const bonus = detectHandBonus(state.players[seat].hand, isFourCardRound);
       if (bonus) {
         state.roundBonuses.push({
           seat,
@@ -508,7 +537,9 @@ function resolveRoundBonuses(state) {
 }
 
 function eatenHolderSeat(state, seat) {
-  // The dealer holds the draw deck and gives all eaten cards to their partner
+  // In 1v1 there is no partner: each player holds their own eaten cards
+  if (state.playerCount === 2) return seat;
+  // In 2v2 the dealer holds the draw deck and gives all eaten cards to their partner
   return seat === state.dealerSeat ? partnerOfSeat(seat) : seat;
 }
 
@@ -555,8 +586,9 @@ export function playCard(state, seat, cardId) {
   const oppTeamIdx = otherTeam(teamIdx);
 
   // Is this the very last card of the entire 40-card deal?
+  const lastRoundIdx = state.roundDealCounts.length - 1;
   const isVeryLastCardOfDeal =
-    state.roundIndex === 2 &&
+    state.roundIndex === lastRoundIdx &&
     state.players.every((p) => p.hand.length === 0);
 
   const capturedFromTable = getCapturePreview(state.table, card);
@@ -603,10 +635,11 @@ export function playCard(state, seat, cardId) {
       events.push({ type: "DERBA", seat, team: teamIdx, rank: card.rank });
 
       // Check tied-Ronda direct hit steal!
+      const prevSeat = (seat + state.playerCount - 1) % state.playerCount;
       if (
         state.tiedRondaRank === card.rank &&
         state.tiedRondaStealTeam === null &&
-        teamOfSeat(state.chain.lastSeat) !== teamOfSeat((seat + 3) % 4)
+        teamOfSeat(state.chain.lastSeat) !== teamOfSeat(prevSeat)
       ) {
         state.tiedRondaStealTeam = teamIdx;
       }
@@ -726,18 +759,18 @@ export function playCard(state, seat, cardId) {
       return { ok: true, events };
     }
 
-    if (state.roundIndex < 2) {
-      // Advance to next round (Round 2 or Round 3)
+    if (state.roundIndex < lastRoundIdx) {
+      // Advance to next round
       state.roundIndex += 1;
       state.chain = null; // Hit chain resets across deals/rounds
       dealRound(state);
     } else {
-      // End of Round 3 (End of Deal): 9a3a + Remaining Table Cards + Makla Count!
+      // End of final round (End of Deal): 9a3a + Remaining Table Cards + Makla Count!
       handleEndOfDeal(state, seat, card, didCapture, events);
     }
   } else {
     // Advance turn to next player
-    state.currentSeat = (state.currentSeat + 1) % 4;
+    state.currentSeat = (state.currentSeat + 1) % state.playerCount;
   }
 
   state.lastEvent = { type: "PLAY", seat, card, didCapture, events };
@@ -848,6 +881,10 @@ function handleEndOfDeal(state, dealerSeat, lastCard, dealerCaptured, events) {
 // Create a filtered state view for a specific seat so clients never see other players' hidden cards
 export function getPublicStateForSeat(state, viewerSeat) {
   return {
+    format: state.format,
+    playerCount: state.playerCount,
+    roundDealCounts: state.roundDealCounts,
+    totalRounds: state.roundDealCounts.length,
     phase: state.phase,
     dealNumber: state.dealNumber,
     roundIndex: state.roundIndex,

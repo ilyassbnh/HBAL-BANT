@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HBAL O BANT — L3BA DIAL 2V2</title>
+  <title>HBAL O BANT — 2V2 &amp; 1V1</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=DM+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
@@ -36,7 +36,7 @@
     <section class="lobby-card">
       <h1>HBAL O BANT</h1>
       <p class="lobby-sub">
-        L3ba mghribiya 2v2 · 40 wara9a · sa7bek gdamk · 4-3-3 · Ronda, Tringa, Derba, 7bel, 9a3a o Banka tal 41.
+        L3ba mghribiya 2v2 (4-3-3) awla 1v1 (4-4-4-4-4) · 40 wara9a · Ronda, Tringa, Derba, 7bel, 9a3a o Banka tal 41.
       </p>
 
       <div class="field-group">
@@ -45,10 +45,18 @@
       </div>
 
       <div class="field-group">
+        <label>FORMAT</label>
+        <div class="format-toggle" id="formatToggle">
+          <button type="button" class="format-opt is-active" data-format="2v2">2V2 · 4-3-3</button>
+          <button type="button" class="format-opt" data-format="1v1">1V1 · 4-4-4-4-4</button>
+        </div>
+      </div>
+
+      <div class="field-group">
         <label for="modeSelect">NO3 L'L3BA</label>
         <select id="modeSelect" class="field-input">
           <option value="online">ONLINE M3A S7ABEK (FIN MA KANO)</option>
-          <option value="local">LOCAL (4 TABS F'NEFS L'BROWSER)</option>
+          <option value="local">LOCAL (TABS F'NEFS L'BROWSER)</option>
         </select>
       </div>
 
@@ -80,6 +88,7 @@
         <div class="room-code-box">
           <span class="lobby-kicker" style="margin:0;">L'BIT</span>
           <span id="waitRoomCode" class="room-code-val">----</span>
+          <span id="waitFormatPill" class="mode-pill">2V2</span>
           <span id="waitModePill" class="mode-pill">ONLINE</span>
         </div>
         <div style="display:flex;gap:8px;align-items:center;">
@@ -94,7 +103,7 @@
         <button class="btn btn-ghost" id="waitRenameBtn">BDEL</button>
       </div>
 
-      <p class="lobby-sub" style="margin-bottom:8px;">
+      <p id="waitSub" class="lobby-sub" style="margin-bottom:8px;">
         Friq A (Lfo9 o Lta7t) ded Friq B (Lisr o Limn). Bark 3la ay blasa khawya bach tbdl blastek.
       </p>
 
@@ -156,8 +165,8 @@
     <div class="modal-card is-wide">
       <h2>9AWANIN HBAL O BANT</h2>
       <ul class="rules-list">
-        <li><strong>L'Gelsa 2v2:</strong> Sa7bek kaygls gdamk (Friq A: Lfo9/Lta7t ded Friq B: Lisr/Limn). Lwz3 kaydor 3la kolchi o dima kayl3b l'akher.</li>
-        <li><strong>Twzi3 (4-3-3):</strong> 40 wara9a (1–7, 10, 11, 12). L'tabla katbda khawya: 4 f'jawla 1, 3 f'jawla 2, 3 f'jawla 3.</li>
+        <li><strong>L'Gelsa (2v2 awla 1v1):</strong> F'2v2 sa7bek kaygls gdamk (Friq A ded Friq B). F'1v1 katl3b ras b'ras. Lwz3 kaydor 3la kolchi o dima kayl3b l'akher.</li>
+        <li><strong>Twzi3:</strong> 40 wara9a (1–7, 10, 11, 12). L'tabla katbda khawya: f'<strong>2v2</strong> (4-3-3 3la 3 jawlat) o f'<strong>1v1</strong> (4-4-4-4-4 3la 5 jawlat).</li>
         <li><strong>L'Makla:</strong> L3b nefs l'ra9m bach takol l'wara9a o kol ma tab3ha tsa3odiyan (7 → 10 → 11 → 12). Lwz3 kay3ti maklto l'sa7bo.</li>
         <li><strong>Derba / 7bel / 2 7bal:</strong> Wara9a t7tat → li drabha = <strong>DERBA (+1 Bount)</strong> → 3em wara9a = <strong>7BEL (+1 7bel)</strong> → 4em wara9a = <strong>2 7BAL (+2 7bel)</strong>. Li tdrab kaykhser l'wara9 o l'bount, ghir l'akher li kaykhles!</li>
         <li><strong>Missa:</strong> Khwi l'tabla kamla = <strong>+1 Bount</strong> (mn ghir l'wara9a l'akhira f'jawla 3).</li>

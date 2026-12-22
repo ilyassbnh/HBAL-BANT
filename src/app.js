@@ -11,6 +11,7 @@ const $ = (sel) => document.querySelector(sel);
 const appState = {
   view: "LOBBY", // LOBBY | WAITING | GAME | CALCULATOR
   mode: "online", // online | local
+  format: "2v2", // 2v2 | 1v1
   roomCode: null,
   isHost: false,
   mySeat: null,
@@ -35,6 +36,7 @@ const room = new RoomManager({
   onLobbyUpdate(payload) {
     appState.roomCode = payload.roomCode;
     appState.mode = payload.mode;
+    appState.format = payload.format || "2v2";
     appState.isHost = payload.isHost;
     appState.mySeat = payload.mySeat;
     appState.seats = payload.seats;
@@ -122,9 +124,14 @@ function triggerEventAnimation(prevGame, game, mySeat, prevCardRects = new Map()
   if (appState.lastRoundKey !== roundKey) {
     appState.lastRoundKey = roundKey;
     const dealerName = game.players[game.dealerSeat]?.name || "LWZ3";
-    const cardsInRound = game.roundIndex === 0 ? 4 : 3;
+    const totalRounds = game.totalRounds || 3;
+    const cardsInRound = game.roundDealCounts
+      ? game.roundDealCounts[game.roundIndex]
+      : game.roundIndex === 0
+      ? 4
+      : 3;
     sound.playDealRound(cardsInRound);
-    showCallout(`JAWLA ${game.roundIndex + 1} MN 3`, `${cardsInRound} WARA9AT · LWZ3: ${dealerName}`, "emerald");
+    showCallout(`JAWLA ${game.roundIndex + 1} MN ${totalRounds}`, `${cardsInRound} WARA9AT · LWZ3: ${dealerName}`, "emerald");
     // Stagger hand card entrance
     const handCards = document.querySelectorAll("#myHand .mcard");
     handCards.forEach((el, idx) => {
@@ -139,11 +146,11 @@ function triggerEventAnimation(prevGame, game, mySeat, prevCardRects = new Map()
   if (appState.lastAnimKey === animKey) return;
   appState.lastAnimKey = animKey;
 
-  const relPos = (ev.seat - (mySeat ?? 0) + 4) % 4;
+  const relPos = getRelativePos(ev.seat, mySeat, game.playerCount);
   const capEvent = (ev.events || []).find((e) => e.type === "CAPTURE");
   const capturedCards = capEvent?.captured || [];
   const holderSeat = capEvent?.holderSeat ?? ev.seat;
-  const holderRelPos = (holderSeat - (mySeat ?? 0) + 4) % 4;
+  const holderRelPos = getRelativePos(holderSeat, mySeat, game.playerCount);
   const actorName = game.players[ev.seat]?.name || "PLAYER";
 
   animatePlayMove({
@@ -208,10 +215,17 @@ function renderStatus() {
 }
 
 // Perspective rotation: viewer is always South (bottom)
-// Returns [southSeat, eastSeat, northSeat, westSeat]
+// Returns [southSeat, eastSeat, northSeat, westSeat] for 2v2
 function getPerspectiveSeats(mySeat) {
   const base = mySeat ?? 0;
   return [base, (base + 1) % 4, (base + 2) % 4, (base + 3) % 4];
+}
+
+// Relative UI position (0=South, 1=East, 2=North, 3=West) for animations
+function getRelativePos(seat, mySeat, playerCount = 4) {
+  const base = mySeat ?? 0;
+  if (playerCount === 2) return seat === base ? 0 : 2;
+  return (seat - base + 4) % 4;
 }
 
 function getEventBannerText(game) {
@@ -219,10 +233,11 @@ function getEventBannerText(game) {
   const ev = game.lastEvent;
   if (ev.type === "ROUND_DEALT") {
     const dealer = game.players[ev.dealerSeat]?.name || "LWZ3";
+    const totalRounds = game.totalRounds || 3;
     const bonuses = ev.bonuses?.length
       ? ` · ${ev.bonuses.map((b) => `${game.players[b.seat].name} (${b.label})`).join(", ")}`
       : "";
-    return `JAWLA ${ev.round}/3 — WZ3HA ${dealer}${bonuses}`;
+    return `JAWLA ${ev.round}/${totalRounds} — WZ3HA ${dealer}${bonuses}`;
   }
   if (ev.type === "PLAY") {
     const actor = game.players[ev.seat]?.name || "L3AB";
@@ -273,19 +288,35 @@ function render() {
 }
 
 function renderWaitingRoom() {
+  const is1v1 = appState.format === "1v1";
+  const maxPlayers = is1v1 ? 2 : 4;
   const filledCount = appState.seats.filter(Boolean).length;
   $("#waitRoomCode").textContent = appState.roomCode || "----";
-  $("#waitModePill").textContent = appState.mode === "local" ? "LOCAL (4 TABS)" : "ONLINE";
-  $("#waitCount").textContent = `${filledCount} / 4 L3ABA`;
+  $("#waitFormatPill").textContent = is1v1 ? "1V1 · 4-4-4-4-4" : "2V2 · 4-3-3";
+  $("#waitModePill").textContent = appState.mode === "local" ? "LOCAL" : "ONLINE";
+  $("#waitCount").textContent = `${filledCount} / ${maxPlayers} L3ABA`;
 
-  const seatLabels = [
-    { seat: 2, pos: "NORTH", team: "FRIQ A" },
-    { seat: 3, pos: "WEST", team: "FRIQ B" },
-    { seat: 1, pos: "EAST", team: "FRIQ B" },
-    { seat: 0, pos: "SOUTH", team: "FRIQ A" },
-  ];
+  const waitSub = $("#waitSub");
+  if (waitSub) {
+    waitSub.textContent = is1v1
+      ? "Matsh 1v1 (4-4-4-4-4). Bark 3la blasa khawya bach tbdl blastek."
+      : "Friq A (Lfo9 o Lta7t) ded Friq B (Lisr o Limn). Bark 3la ay blasa khawya bach tbdl blastek.";
+  }
+
+  const seatLabels = is1v1
+    ? [
+        { seat: 1, pos: "NORTH", team: "L3AB 2" },
+        { seat: 0, pos: "SOUTH", team: "L3AB 1" },
+      ]
+    : [
+        { seat: 2, pos: "NORTH", team: "FRIQ A" },
+        { seat: 3, pos: "WEST", team: "FRIQ B" },
+        { seat: 1, pos: "EAST", team: "FRIQ B" },
+        { seat: 0, pos: "SOUTH", team: "FRIQ A" },
+      ];
 
   const grid = $("#seatDiagram");
+  grid.classList.toggle("is-1v1", is1v1);
   grid.innerHTML = seatLabels
     .map(({ seat, pos, team }) => {
       const occ = appState.seats[seat];
@@ -333,7 +364,7 @@ function renderWaitingRoom() {
   });
 
   const fillBtn = $("#fillAiBtn");
-  if (appState.isHost && filledCount < 4) {
+  if (appState.isHost && filledCount < maxPlayers) {
     fillBtn.style.display = "inline-flex";
   } else {
     fillBtn.style.display = "none";
@@ -347,8 +378,13 @@ function renderWaitingRoom() {
   const startBtn = $("#startGameBtn");
   if (appState.isHost) {
     startBtn.style.display = "inline-flex";
-    startBtn.disabled = filledCount < 4;
-    startBtn.textContent = filledCount < 4 ? `BA9I ${4 - filledCount} L3ABA...` : "BDA L'MATSH 2V2";
+    startBtn.disabled = filledCount < maxPlayers;
+    startBtn.textContent =
+      filledCount < maxPlayers
+        ? `BA9I ${maxPlayers - filledCount} L3ABA...`
+        : is1v1
+        ? "BDA L'MATSH 1V1"
+        : "BDA L'MATSH 2V2";
   } else {
     startBtn.style.display = "none";
   }
@@ -358,14 +394,22 @@ function renderGameTable() {
   const g = appState.game;
   if (!g) return;
 
-  const [southSeat, eastSeat, northSeat, westSeat] = getPerspectiveSeats(appState.mySeat);
+  const is1v1 = g.playerCount === 2;
+  const totalRounds = g.totalRounds || 3;
+  const arenaEl = $(".table-arena");
+  if (arenaEl) arenaEl.classList.toggle("is-1v1", is1v1);
+
+  const southSeat = appState.mySeat ?? 0;
+  const [_, eastSeat, northSeat, westSeat] = is1v1
+    ? [southSeat, null, (southSeat + 1) % 2, null]
+    : getPerspectiveSeats(southSeat);
   const myPlayer = g.players[southSeat];
   const isMyTurn = g.phase === "PLAYING" && g.currentSeat === southSeat;
 
   // Center meta strip (minimalist Darija)
   const dealerName = g.players[g.dealerSeat]?.name || "";
   const turnName = g.players[g.currentSeat]?.name || "";
-  $("#metaDeal").textContent = `J${g.roundIndex + 1}/3`;
+  $("#metaDeal").textContent = `J${g.roundIndex + 1}/${totalRounds}`;
   $("#metaDealer").textContent = `D: ${dealerName}`;
   $("#metaTurn").textContent =
     g.phase === "PLAYING"
@@ -532,8 +576,10 @@ function renderGameTable() {
       })
     ).join("");
 
-    // Dealer holds the neat draw deck; non-dealers hold their messy eaten pile
-    const sidePileHTML = isDealer
+    // Dealer holds the neat draw deck; non-dealers hold their messy eaten pile (in 1v1, dealer holds both!)
+    const sidePileHTML = is1v1
+      ? `${isDealer ? renderDealerDeckHTML(g.deckCount) : ""}${renderEatenPileHTML(seatIdx, p.eatenCount || 0)}`
+      : isDealer
       ? renderDealerDeckHTML(g.deckCount)
       : renderEatenPileHTML(seatIdx, p.eatenCount || 0);
 
@@ -561,13 +607,28 @@ function renderGameTable() {
   };
 
   renderOtherSeat("#seatNorth", northSeat, "horizontal");
-  renderOtherSeat("#seatWest", westSeat, "vertical", bankTrayHTML);
-  renderOtherSeat(
-    "#seatEast",
-    eastSeat,
-    "vertical",
-    renderTokenPileHTML(g.teams[oppTeamIdx], g.teams[oppTeamIdx].name, oppTeamIdx === 0 ? "team-a" : "team-b", "oppTokens", 5)
-  );
+  if (is1v1) {
+    setIfChanged("#seatWest", $("#seatWest"), `<div class="seat-side-only">${bankTrayHTML}</div>`);
+    setIfChanged(
+      "#seatEast",
+      $("#seatEast"),
+      `<div class="seat-side-only">${renderTokenPileHTML(
+        g.teams[oppTeamIdx],
+        g.teams[oppTeamIdx].name,
+        oppTeamIdx === 0 ? "team-a" : "team-b",
+        "oppTokens",
+        5
+      )}</div>`
+    );
+  } else {
+    renderOtherSeat("#seatWest", westSeat, "vertical", bankTrayHTML);
+    renderOtherSeat(
+      "#seatEast",
+      eastSeat,
+      "vertical",
+      renderTokenPileHTML(g.teams[oppTeamIdx], g.teams[oppTeamIdx].name, oppTeamIdx === 0 ? "team-a" : "team-b", "oppTokens", 5)
+    );
+  }
 
   // Compute capture preview if hovering a card in hand
   const hoveredCard =
@@ -583,9 +644,9 @@ function renderGameTable() {
   if (g.phase === "DEAL_SUMMARY" && g.dealSummary) {
     const ds = g.dealSummary;
     const summaryKey = `${ds.dealNumber}`;
-    const nextDealerSeat = (ds.dealerSeat + 1) % 4;
+    const nextDealerSeat = (ds.dealerSeat + 1) % g.playerCount;
     const nextDealerName = g.players[nextDealerSeat]?.name || "NEXT PLAYER";
-    const nextDealerRelPos = (nextDealerSeat - southSeat + 4) % 4;
+    const nextDealerRelPos = getRelativePos(nextDealerSeat, southSeat, g.playerCount);
 
     const myTeamIdx = teamOfSeat(southSeat);
     const oppTeamIdx = myTeamIdx === 0 ? 1 : 0;
@@ -671,7 +732,7 @@ function renderGameTable() {
         myCaptured,
         oppCaptured,
         myRelPos: 0,
-        oppRelPos: 1,
+        oppRelPos: is1v1 ? 2 : 1,
         nextDealerRelPos,
         nextDealerName,
         speedMult: appState.speed === "fast" ? 0.6 : 1,
@@ -731,10 +792,11 @@ function renderGameTable() {
   // South seat (YOU): place Deck/Eaten Pile + Nameplate + Your Team's Rocks & Sticks cleanly in the bottom space!
   const myBonus = g.roundBonuses.find((b) => b.seat === southSeat);
   const myTeamCls = myPlayer.team === 0 ? "team-a" : "team-b";
-  const mySidePileHTML =
-    g.dealerSeat === southSeat
-      ? renderDealerDeckHTML(g.deckCount)
-      : renderEatenPileHTML(southSeat, myPlayer.eatenCount || 0);
+  const mySidePileHTML = is1v1
+    ? `${g.dealerSeat === southSeat ? renderDealerDeckHTML(g.deckCount) : ""}${renderEatenPileHTML(southSeat, myPlayer.eatenCount || 0)}`
+    : g.dealerSeat === southSeat
+    ? renderDealerDeckHTML(g.deckCount)
+    : renderEatenPileHTML(southSeat, myPlayer.eatenCount || 0);
   const myDisplayName = myPlayer.name.toUpperCase() === "NTA" ? "NTA" : `${myPlayer.name} (NTA)`;
 
   $("#seatSouthInfo").innerHTML = `
@@ -900,11 +962,32 @@ function init() {
     appState.mode = e.target.value;
   });
 
+  // Format selector (2v2 vs 1v1)
+  const syncFormatUI = () => {
+    document.querySelectorAll("#formatToggle .format-opt").forEach((btn) => {
+      btn.classList.toggle("is-active", btn.dataset.format === appState.format);
+    });
+    const soloBtn = $("#soloAiBtn");
+    if (soloBtn) {
+      soloBtn.textContent =
+        appState.format === "1v1"
+          ? "L3EB BO7DEK DED BOT (1V1)"
+          : "L3EB BO7DEK M3A L'BOTS (2V2)";
+    }
+  };
+  document.querySelectorAll("#formatToggle .format-opt").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      appState.format = btn.dataset.format === "1v1" ? "1v1" : "2v2";
+      syncFormatUI();
+    });
+  });
+  syncFormatUI();
+
   // Solo vs AI
   $("#soloAiBtn").addEventListener("click", () => {
     sound.unlock();
     const name = savePlayerName($("#playerNameInput").value) || "NTA";
-    room.startSoloVsAI({ playerName: name });
+    room.startSoloVsAI({ playerName: name, format: appState.format });
   });
 
   // Fill empty seats with AI in waiting room
@@ -931,7 +1014,12 @@ function init() {
     const name = savePlayerName($("#playerNameInput").value) || "L3AB 1";
     const mode = $("#modeSelect").value;
     const rawCode = ($("#hostCodeInput").value || "").trim().replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
-    room.createRoom({ playerName: name, mode, customCode: rawCode.length >= 3 ? rawCode : null });
+    room.createRoom({
+      playerName: name,
+      mode,
+      format: appState.format,
+      customCode: rawCode.length >= 3 ? rawCode : null,
+    });
   });
 
   // Join room

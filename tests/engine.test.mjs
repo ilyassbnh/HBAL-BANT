@@ -45,8 +45,10 @@ function assertZoneInvariants(state) {
   add(state.teams[0].captured, "captured-0");
   add(state.teams[1].captured, "captured-1");
   assert.equal(seen.size, 40, `Expected 40 total cards, got ${seen.size}`);
-  // Dealer never holds eaten cards; sum of per-seat eatenCount matches total captured
-  assert.equal(state.players[state.dealerSeat].eatenCount, 0, "Dealer should never hold eaten cards");
+  // In 2v2, dealer never holds eaten cards (gives them to partner); in 1v1, each player holds their own
+  if (state.playerCount === 4) {
+    assert.equal(state.players[state.dealerSeat].eatenCount, 0, "Dealer should never hold eaten cards in 2v2");
+  }
   const eatenSum = state.players.reduce((acc, p) => acc + (p.eatenCount || 0), 0);
   assert.equal(eatenSum, state.teams[0].captured.length + state.teams[1].captured.length, "eatenCount sum mismatch");
 }
@@ -488,6 +490,91 @@ test("15. Tringa pays immediately on deal (no waiting until round end) and does 
     }
   }
   assert.equal(tested, true, "Expected to find a seed with a Tringa in Round 2");
+});
+
+test("16. 1v1 dealing structure: 4-4-4-4-4 across 5 rounds, dealer plays last, rotates between 2 players", () => {
+  const s = createInitialGameState({
+    format: "1v1",
+    players: ["AMINE", "YASSINE"],
+    seed: 1234,
+    startingDealer: 0,
+  });
+  assert.equal(s.format, "1v1");
+  assert.equal(s.playerCount, 2);
+  assert.deepEqual(s.roundDealCounts, [4, 4, 4, 4, 4]);
+  assert.equal(s.dealerSeat, 0);
+  assert.equal(s.currentSeat, 1);
+  assert.equal(s.table.length, 0);
+  assert.equal(s.deck.length, 32); // 40 - 8
+  assert.equal(s.roundBonuses.length, 0); // Deal 1 Round 1 still ignores bonuses
+
+  const expectedDeckAfterDeal = [32, 24, 16, 8, 0];
+  for (let round = 0; round < 5; round++) {
+    assert.equal(s.roundIndex, round);
+    assert.equal(s.deck.length, expectedDeckAfterDeal[round]);
+    for (const p of s.players) assert.equal(p.hand.length, 4);
+
+    for (let turn = 0; turn < 8; turn++) {
+      const expectedSeat = (1 + turn) % 2;
+      assert.equal(s.currentSeat, expectedSeat);
+      if (round === 4 && turn === 7) {
+        assert.equal(s.currentSeat, s.dealerSeat, "Dealer must play the very last card of Round 5");
+      }
+      const res = playCard(s, s.currentSeat, s.players[s.currentSeat].hand[0].id);
+      assert.equal(res.ok, true);
+      assertZoneInvariants(s);
+    }
+  }
+
+  assert.ok(s.phase === "DEAL_SUMMARY" || s.phase === "GAME_OVER");
+  assert.equal(s.teams[0].captured.length + s.teams[1].captured.length, 40);
+
+  if (s.phase === "DEAL_SUMMARY") {
+    startNewDeal(s);
+    assert.equal(s.dealerSeat, 1);
+    assert.equal(s.currentSeat, 0);
+    assert.equal(s.deck.length, 32);
+  }
+});
+
+test("17. 1v1 9a3a on Round 5 last card & AI vs AI stress test (15 full matches)", () => {
+  // Verify 9a3a b 12 on Round 5 (roundIndex 4) with NO Missa
+  const s = createInitialGameState({ format: "1v1", seed: 99, startingDealer: 0 });
+  s.roundIndex = 4;
+  s.roundBonuses = [];
+  s.table = [{ id: "flous-12", suit: "flous", rank: 12 }];
+  s.players[0].hand = [{ id: "syouf-12", suit: "syouf", rank: 12 }];
+  s.players[1].hand = [];
+  s.teams[0].captured = new Array(18).fill({ id: "x", suit: "flous", rank: 2 });
+  s.teams[1].captured = new Array(20).fill({ id: "y", suit: "syouf", rank: 3 });
+  s.currentSeat = 0;
+
+  playCard(s, 0, "syouf-12");
+  assert.equal(s.teams[0].hbel, 1);
+  assert.equal(s.teams[0].bount, 0);
+  assert.equal(s.dealSummary.qaaResult, "9A3A B 12");
+
+  // Full 15 matches of 1v1 AI vs AI
+  let totalTurns = 0;
+  for (let m = 0; m < 15; m++) {
+    const g = createInitialGameState({ format: "1v1", players: ["BOT 1", "BOT 2"], seed: 8000 + m });
+    while (g.phase !== "GAME_OVER") {
+      if (g.phase === "DEAL_SUMMARY") {
+        startNewDeal(g);
+        continue;
+      }
+      const seat = g.currentSeat;
+      const pub = getPublicStateForSeat(g, seat);
+      assert.equal(pub.format, "1v1");
+      assert.equal(pub.totalRounds, 5);
+      const cardId = chooseAiCard(pub, seat);
+      const res = playCard(g, seat, cardId);
+      assert.equal(res.ok, true);
+      assertZoneInvariants(g);
+      totalTurns++;
+    }
+  }
+  console.log(`        (15 full 1v1 AI vs AI matches OK across ${totalTurns} turns)`);
 });
 
 console.log(`\n${passed} tests passed.\n`);

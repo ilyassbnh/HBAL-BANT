@@ -30,6 +30,7 @@ export class RoomManager {
   constructor(callbacks) {
     this.cb = callbacks; // { onLobbyUpdate, onGameState, onError, onStatus, onDisconnected }
     this.mode = "online";
+    this.format = "2v2"; // "2v2" | "1v1"
     this.isHost = false;
     this.roomCode = null;
     this.clientId = generateClientId();
@@ -47,6 +48,10 @@ export class RoomManager {
     this.gameState = null;
     this.aiTimer = null;
     this.speed = "normal"; // "normal" | "fast"
+  }
+
+  get maxPlayers() {
+    return this.format === "1v1" ? 2 : 4;
   }
 
   setSpeed(mode) {
@@ -81,24 +86,22 @@ export class RoomManager {
     this.roomCode = null;
     this.isHost = false;
     this.mySeat = null;
+    this.format = "2v2";
     this.seats = [null, null, null, null];
     this.gameState = null;
   }
 
   // ==================== CREATE ROOM (HOST) ====================
-  createRoom({ playerName, mode = "online", customCode = null }) {
+  createRoom({ playerName, mode = "online", format = "2v2", customCode = null }) {
     this.destroy();
     this.mode = mode;
+    this.format = format === "1v1" ? "1v1" : "2v2";
     this.isHost = true;
     this.playerName = (playerName || "HOST").trim().slice(0, 14).toUpperCase();
     this.roomCode = (customCode || generateRoomCode()).toUpperCase();
     this.mySeat = 0;
-    this.seats = [
-      { clientId: this.clientId, name: this.playerName, connected: true, isHost: true },
-      null,
-      null,
-      null,
-    ];
+    this.seats = new Array(this.maxPlayers).fill(null);
+    this.seats[0] = { clientId: this.clientId, name: this.playerName, connected: true, isHost: true };
 
     if (mode === "local") {
       this._initLocalHost();
@@ -141,7 +144,7 @@ export class RoomManager {
     this.peer.on("error", (err) => {
       if (err && err.type === "unavailable-id") {
         // Retry with fresh code
-        this.createRoom({ playerName: this.playerName, mode: "online" });
+        this.createRoom({ playerName: this.playerName, mode: "online", format: this.format });
         return;
       }
       this.cb.onError(`Connection error: ${err?.message || err?.type || "Unknown"}`);
@@ -252,8 +255,8 @@ export class RoomManager {
   }
 
   // ==================== AI SEAT MANAGEMENT (HOST) ====================
-  startSoloVsAI({ playerName }) {
-    this.createRoom({ playerName, mode: "local" });
+  startSoloVsAI({ playerName, format = "2v2" }) {
+    this.createRoom({ playerName, mode: "local", format });
     this.fillWithAI();
     this.startGame();
   }
@@ -261,7 +264,7 @@ export class RoomManager {
   fillWithAI() {
     if (!this.isHost || this.gameState) return;
     let botIdx = 0;
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < this.seats.length; i++) {
       if (!this.seats[i]) {
         const used = new Set(this.seats.filter(Boolean).map((s) => s.name));
         while (used.has(AI_NAMES[botIdx % AI_NAMES.length])) botIdx++;
@@ -279,7 +282,7 @@ export class RoomManager {
   }
 
   toggleAISeat(seatIdx) {
-    if (!this.isHost || this.gameState || seatIdx < 0 || seatIdx > 3) return;
+    if (!this.isHost || this.gameState || seatIdx < 0 || seatIdx >= this.seats.length) return;
     const occ = this.seats[seatIdx];
     if (occ && occ.isAI) {
       this.seats[seatIdx] = null;
@@ -358,12 +361,13 @@ export class RoomManager {
   startGame() {
     if (!this.isHost) return;
     if (this.seats.some((s) => !s)) {
-      this.cb.onError("Khassek 4 l3aba bash tbda l'matsh.");
+      this.cb.onError(`Khassek ${this.seats.length} l3aba bash tbda l'matsh.`);
       return;
     }
     const names = this.seats.map((s) => s.name);
     this.gameState = createInitialGameState({
       players: names,
+      format: this.format,
       seed: Date.now() ^ Math.floor(Math.random() * 1e9),
       startingDealer: 0,
     });
@@ -392,6 +396,7 @@ export class RoomManager {
     const names = this.seats.map((s) => s?.name || "PLAYER");
     this.gameState = createInitialGameState({
       players: names,
+      format: this.format,
       seed: Date.now() ^ Math.floor(Math.random() * 1e9),
       startingDealer: 0,
     });
@@ -412,7 +417,10 @@ export class RoomManager {
         }
         seatIdx = this.seats.findIndex((s) => s === null);
         if (seatIdx === -1) {
-          this._sendToGuest(msg.clientId, { type: "ERROR", message: "L'bit 3amer (4/4 l3aba)." });
+          this._sendToGuest(msg.clientId, {
+            type: "ERROR",
+            message: `L'bit 3amer (${this.seats.length}/${this.seats.length} l3aba).`,
+          });
           return;
         }
         this.seats[seatIdx] = {
@@ -429,6 +437,7 @@ export class RoomManager {
         type: "WELCOME",
         seat: seatIdx,
         roomCode: this.roomCode,
+        format: this.format,
       });
       this._emitLobby();
       if (this.gameState) {
@@ -455,7 +464,7 @@ export class RoomManager {
       if (this.gameState) return;
       const curSeat = this.seats.findIndex((s) => s && s.clientId === msg.clientId);
       const target = msg.targetSeat;
-      if (curSeat === -1 || target < 0 || target > 3 || this.seats[target] !== null) return;
+      if (curSeat === -1 || target < 0 || target >= this.seats.length || this.seats[target] !== null) return;
       this.seats[target] = this.seats[curSeat];
       this.seats[curSeat] = null;
       if (msg.clientId === this.clientId) {
@@ -507,13 +516,16 @@ export class RoomManager {
     if (!msg || !msg.type) return;
     if (msg.type === "WELCOME") {
       this.mySeat = msg.seat;
+      if (msg.format) this.format = msg.format;
       this.cb.onStatus(`CONNECTED TO ROOM ${this.roomCode}`);
     } else if (msg.type === "SEAT_ASSIGNED") {
       this.mySeat = msg.seat;
     } else if (msg.type === "LOBBY_STATE") {
+      if (msg.format) this.format = msg.format;
       this.cb.onLobbyUpdate({
         roomCode: this.roomCode,
         mode: this.mode,
+        format: this.format,
         isHost: false,
         mySeat: this.mySeat,
         seats: msg.seats,
@@ -561,6 +573,7 @@ export class RoomManager {
     this.cb.onLobbyUpdate({
       roomCode: this.roomCode,
       mode: this.mode,
+      format: this.format,
       isHost: true,
       mySeat: this.mySeat,
       seats: publicSeats,
@@ -568,13 +581,17 @@ export class RoomManager {
     // Notify all guests
     for (const s of this.seats) {
       if (s && !s.isAI && s.clientId !== this.clientId) {
-        this._sendToGuest(s.clientId, { type: "LOBBY_STATE", seats: publicSeats });
+        this._sendToGuest(s.clientId, {
+          type: "LOBBY_STATE",
+          format: this.format,
+          seats: publicSeats,
+        });
       }
     }
   }
 
   _broadcastGameState() {
-    for (let seat = 0; seat < 4; seat++) {
+    for (let seat = 0; seat < this.seats.length; seat++) {
       const occupant = this.seats[seat];
       if (!occupant || occupant.isAI) continue;
       const pub = getPublicStateForSeat(this.gameState, seat);

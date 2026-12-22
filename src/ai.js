@@ -20,9 +20,9 @@ export function chooseAiCard(publicState, seat) {
   const chain = publicState.chain;
   const myTeam = teamOfSeat(seat);
   const myTeamData = publicState.teams[myTeam];
-  const isRound3 = publicState.roundIndex === 2;
+  const isLastRound = publicState.roundIndex === (publicState.totalRounds || 3) - 1;
   const isDealer = publicState.dealerSeat === seat;
-  const isMyLastCardInDeal = isRound3 && me.hand.length === 1;
+  const isMyLastCardInDeal = isLastRound && me.hand.length === 1;
   const isVeryLastCardOfDeal =
     isMyLastCardInDeal &&
     publicState.players.every((p) => p.seat === seat || p.handCount === 0);
@@ -68,8 +68,8 @@ export function chooseAiCard(publicState, seat) {
         score += 30;
       }
 
-      // 9a3a awareness for dealer on Round 3
-      if (isRound3 && isDealer) {
+      // 9a3a awareness for dealer on final round
+      if (isLastRound && isDealer) {
         if (isVeryLastCardOfDeal) {
           if (card.rank === 12) score += 100; // 9a3a b 12!
           else if (card.rank === 1) score -= 60; // 9a3a b 1 hurts own team!
@@ -100,13 +100,13 @@ export function chooseAiCard(publicState, seat) {
           score += 5;
         }
 
-        // In Round 3, don't gift a 12 to the table for an opponent dealer's 9a3a b 12!
-        if (isRound3 && !isDealer && teamOfSeat(publicState.dealerSeat) !== myTeam && card.rank === 12) {
+        // In final round, don't gift a 12 to the table for an opponent dealer's 9a3a b 12!
+        if (isLastRound && !isDealer && teamOfSeat(publicState.dealerSeat) !== myTeam && card.rank === 12) {
           score -= 14;
         }
 
-        // If dealer in Round 3, prefer keeping 12 or cards that might match later, avoid being stuck with 1
-        if (isRound3 && isDealer) {
+        // If dealer in final round, prefer keeping 12 or cards that might match later, avoid being stuck with 1
+        if (isLastRound && isDealer) {
           if (card.rank === 1) score += 8; // dump 1 early so we don't accidentally 9a3a b 1
           if (card.rank === 12) score -= 10; // save 12 for potential 9a3a b 12
         }

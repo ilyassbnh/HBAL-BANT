@@ -4,7 +4,13 @@ import { ICONS, renderCardHTML, renderCardBackHTML, preloadDeckImages } from "./
 import { sound } from "./audio.js";
 import { RoomManager } from "./network.js";
 import { initCalculator } from "./calculator.js";
-import { animatePlayMove, showCallout, runMaklaCountAnimation, animateTokenTransfer } from "./animator.js";
+import {
+  animatePlayMove,
+  animateLeftoverCollect,
+  showCallout,
+  runMaklaCountAnimation,
+  animateTokenTransfer,
+} from "./animator.js";
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -166,6 +172,25 @@ function triggerEventAnimation(prevGame, game, mySeat, prevCardRects = new Map()
     actorName,
     speedMult,
   });
+
+  // End-of-deal leftover collection: whoever made the last capture sweeps all remaining table cards!
+  const leftoverEv = (ev.events || []).find((e) => e.type === "LEFTOVER_COLLECT");
+  if (leftoverEv && leftoverEv.cards?.length) {
+    const collectorRelPos = getRelativePos(leftoverEv.seat, mySeat, game.playerCount);
+    const leftoverHolderRelPos = getRelativePos(leftoverEv.holderSeat ?? leftoverEv.seat, mySeat, game.playerCount);
+    const collectorName = game.players[leftoverEv.seat]?.name || "L3AB";
+    const delayMs = ev.didCapture ? 950 : 420;
+    animateLeftoverCollect({
+      cards: leftoverEv.cards,
+      prevCardRects,
+      collectorRelPos,
+      holderRelPos: leftoverHolderRelPos,
+      holderSeat: leftoverEv.holderSeat ?? leftoverEv.seat,
+      collectorName,
+      delayMs,
+      speedMult,
+    });
+  }
 
   // Highlight the newly landed card on table if it was a drop
   if (!ev.didCapture) {
@@ -744,6 +769,11 @@ function renderGameTable() {
         if (skipBtn) skipBtn.style.display = "none";
       };
 
+      const leftoverEv = (g.lastEvent?.events || []).find((e) => e.type === "LEFTOVER_COLLECT");
+      const leftoverDelayMs = leftoverEv?.cards?.length
+        ? (g.lastEvent?.didCapture ? 950 : 420) + 780 + leftoverEv.cards.length * 55
+        : 0;
+
       const finishAnim = runMaklaCountAnimation({
         tableContainer: tableEl,
         myTeamName,
@@ -754,6 +784,7 @@ function renderGameTable() {
         oppRelPos: is1v1 ? 2 : 1,
         nextDealerRelPos,
         nextDealerName,
+        initialDelayMs: leftoverDelayMs,
         speedMult: appState.speed === "fast" ? 0.6 : 1,
         onComplete: enableNext,
       });

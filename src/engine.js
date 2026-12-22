@@ -812,14 +812,23 @@ function handleEndOfDeal(state, dealerSeat, lastCard, dealerCaptured, events) {
   }
 
   // 2. Remaining table cards go to the last player who captured a card
-  const leftoverCount = state.table.length;
+  const leftoverCards = state.table.slice();
+  const leftoverCount = leftoverCards.length;
   let leftoverTeam = null;
+  let leftoverHolderSeat = null;
   if (leftoverCount > 0 && state.lastCapturerSeat !== null) {
     leftoverTeam = teamOfSeat(state.lastCapturerSeat);
-    const holderSeat = eatenHolderSeat(state, state.lastCapturerSeat);
-    state.teams[leftoverTeam].captured.push(...state.table);
-    state.players[holderSeat].eatenCount += leftoverCount;
+    leftoverHolderSeat = eatenHolderSeat(state, state.lastCapturerSeat);
+    state.teams[leftoverTeam].captured.push(...leftoverCards);
+    state.players[leftoverHolderSeat].eatenCount += leftoverCount;
     state.table = [];
+    events.push({
+      type: "LEFTOVER_COLLECT",
+      seat: state.lastCapturerSeat,
+      holderSeat: leftoverHolderSeat,
+      team: leftoverTeam,
+      cards: leftoverCards,
+    });
     pushHistory(
       state,
       `${state.teams[leftoverTeam].name} COLLECTED ${leftoverCount} REMAINING TABLE CARDS`,

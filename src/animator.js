@@ -99,6 +99,22 @@ export function animatePlayMove({
         ],
         { duration: Math.round(320 * speedMult), easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
       );
+    } else {
+      // Fallback when table transitions immediately (e.g. final card of deal before leftover sweep)
+      const layer = getFxLayer();
+      const tableCenter = getCenterRect(document.querySelector("#tableCards"));
+      const dropClone = createFlyingCardEl(card, from.x, from.y);
+      layer.appendChild(dropClone);
+      const dx = tableCenter.x - from.x;
+      const dy = tableCenter.y - from.y;
+      const anim = dropClone.animate(
+        [
+          { transform: "translate(-50%, -50%) scale(0.84)", opacity: 0.85 },
+          { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1)`, opacity: 1 },
+        ],
+        { duration: Math.round(340 * speedMult), easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" }
+      );
+      anim.onfinish = () => setTimeout(() => dropClone.remove(), Math.round(120 * speedMult));
     }
     triggerEventCallouts(events, actorName);
     return;
@@ -238,6 +254,81 @@ function triggerEventCallouts(events, actorName) {
 }
 
 /**
+ * Animate the end-of-deal leftover table cards being swept up and collected
+ * by whichever player made the last capture!
+ */
+export function animateLeftoverCollect({
+  cards = [],
+  prevCardRects = new Map(),
+  collectorRelPos = 0,
+  holderRelPos = collectorRelPos,
+  holderSeat = null,
+  collectorName = "",
+  delayMs = 450,
+  speedMult = 1,
+}) {
+  if (!cards.length) return;
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+    showCallout("AKHER MAKLA!", `${collectorName} JME3 ${cards.length} WARA9AT`, "emerald");
+    return;
+  }
+
+  const startDelay = Math.round(delayMs * speedMult);
+  setTimeout(() => {
+    const layer = getFxLayer();
+    const tableEl = document.querySelector("#tableCards");
+    const tableCenter = getCenterRect(tableEl);
+    const pileEl = holderSeat !== null ? document.querySelector(`#eatenPile-${holderSeat}`) : null;
+    const destEl = pileEl || document.querySelector(SEAT_SELECTORS[holderRelPos] || SEAT_SELECTORS[collectorRelPos]);
+    const dest = getCenterRect(destEl);
+
+    showCallout("AKHER MAKLA!", `${collectorName} JME3 ${cards.length} WARA9AT`, "emerald");
+    sound.playCollectCards();
+
+    const gatherMs = Math.round(320 * speedMult);
+    const sweepMs = Math.round(460 * speedMult);
+    const staggerMs = Math.round(55 * speedMult);
+
+    cards.forEach((card, idx) => {
+      const r = prevCardRects.get(card.id);
+      const startX = r ? r.left + r.width / 2 : tableCenter.x + (idx - (cards.length - 1) / 2) * 28;
+      const startY = r ? r.top + r.height / 2 : tableCenter.y;
+
+      const el = createFlyingCardEl(card, startX, startY, "fx-capture-glow");
+      layer.appendChild(el);
+
+      const midDx = tableCenter.x - startX + (idx - (cards.length - 1) / 2) * 6;
+      const midDy = tableCenter.y - startY - 8;
+      const endDx = dest.x - startX;
+      const endDy = dest.y - startY;
+      const rot = (idx % 2 === 0 ? 1 : -1) * (5 + (idx % 3) * 3);
+
+      const anim = el.animate(
+        [
+          { transform: "translate(-50%, -50%) scale(1) rotate(0deg)", opacity: 1 },
+          {
+            transform: `translate(calc(-50% + ${midDx}px), calc(-50% + ${midDy}px)) scale(1.06) rotate(${rot}deg)`,
+            opacity: 1,
+            offset: 0.42,
+          },
+          {
+            transform: `translate(calc(-50% + ${endDx}px), calc(-50% + ${endDy}px)) scale(0.45) rotate(${rot * 1.6}deg)`,
+            opacity: 0,
+          },
+        ],
+        {
+          duration: gatherMs + sweepMs,
+          delay: idx * staggerMs,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+          fill: "forwards",
+        }
+      );
+      anim.onfinish = () => el.remove();
+    });
+  }, startDelay);
+}
+
+/**
  * Animate physical rocks (bount) or sticks (7bel) flying between the Bank tray
  * and a team's physical token pile on the table!
  */
@@ -309,6 +400,7 @@ export function runMaklaCountAnimation({
   oppRelPos = 1,
   nextDealerRelPos = 1,
   nextDealerName,
+  initialDelayMs = 0,
   speedMult = 1,
   onComplete,
 }) {
@@ -436,7 +528,14 @@ export function runMaklaCountAnimation({
   const stepMs = Math.round(250 * speedMult);
   const halfStep = Math.round(stepMs / 2);
   const maxLen = Math.max(totalMy, totalOpp);
-  const startOffset = Math.round(220 * speedMult);
+  const startOffset = Math.round((220 + initialDelayMs) * speedMult);
+
+  if (initialDelayMs > 0 && phaseEl) {
+    phaseEl.textContent = "AKHER MAKLA KAYJME3 L'WARA9...";
+    later(() => {
+      phaseEl.textContent = "KOL FRIQ KAY7SEB GDDAMO...";
+    }, Math.round(initialDelayMs * speedMult));
+  }
 
   for (let i = 0; i < maxLen; i++) {
     const tMy = startOffset + i * stepMs;

@@ -189,7 +189,9 @@ function triggerEventAnimation(prevGame, game, mySeat, prevCardRects = new Map()
     const collectorRelPos = getRelativePos(leftoverEv.seat, mySeat, game.playerCount);
     const leftoverHolderRelPos = getRelativePos(leftoverEv.holderSeat ?? leftoverEv.seat, mySeat, game.playerCount);
     const collectorName = game.players[leftoverEv.seat]?.name || "L3AB";
-    const delayMs = ev.didCapture ? 950 : 420;
+    const playDurMs = ev.didCapture
+      ? 300 + Math.max(0, capturedCards.length - 1) * 260 + 280 + 360 + 80
+      : 420;
     animateLeftoverCollect({
       cards: leftoverEv.cards,
       prevCardRects,
@@ -197,7 +199,7 @@ function triggerEventAnimation(prevGame, game, mySeat, prevCardRects = new Map()
       holderRelPos: leftoverHolderRelPos,
       holderSeat: leftoverEv.holderSeat ?? leftoverEv.seat,
       collectorName,
-      delayMs,
+      delayMs: playDurMs,
       speedMult,
     });
   }
@@ -815,12 +817,15 @@ function renderGameTable() {
           : ds.qaaResult;
 
       const speedMult = appState.speed === "fast" ? 0.6 : 1;
+      const capEv = (g.lastEvent?.events || []).find((e) => e.type === "CAPTURE");
+      const capLen = capEv?.captured?.length || 0;
+      const playDurMs = g.lastEvent?.didCapture
+        ? 300 + Math.max(0, capLen - 1) * 260 + 280 + 360 + 80
+        : 420;
       const leftoverEv = (g.lastEvent?.events || []).find((e) => e.type === "LEFTOVER_COLLECT");
       const preCountDelayMs = leftoverEv?.cards?.length
-        ? Math.round(((g.lastEvent?.didCapture ? 1050 : 450) + 1950 + leftoverEv.cards.length * 125) * speedMult)
-        : g.lastEvent?.didCapture
-        ? Math.round(1150 * speedMult)
-        : Math.round(450 * speedMult);
+        ? Math.round((playDurMs + 1950 + leftoverEv.cards.length * 125) * speedMult)
+        : Math.round((playDurMs + 120) * speedMult);
 
       // Keep felt clean while final capture + leftover sweep animation plays!
       tableEl.classList.remove("is-counting");
@@ -912,6 +917,7 @@ function renderGameTable() {
     }
   } else {
     appState.lastDraw12Key = null;
+    appState.lastDealSummaryKey = null;
     if (appState.countingMountTimer) {
       clearTimeout(appState.countingMountTimer);
       appState.countingMountTimer = null;

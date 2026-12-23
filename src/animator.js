@@ -114,7 +114,7 @@ export function animatePlayMove({
         ],
         { duration: Math.round(340 * speedMult), easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" }
       );
-      anim.onfinish = () => setTimeout(() => dropClone.remove(), Math.round(120 * speedMult));
+      anim.onfinish = () => setTimeout(() => dropClone.remove(), Math.round(80 * speedMult));
     }
     triggerEventCallouts(events, actorName);
     return;
@@ -273,11 +273,27 @@ export function animateLeftoverCollect({
     return;
   }
 
+  const layer = getFxLayer();
+  const tableEl = document.querySelector("#tableCards");
+  const tableCenter = getCenterRect(tableEl);
   const startDelay = Math.round(delayMs * speedMult);
+
+  // Immediately pin every card that was ALREADY on the table at its exact pre-render position
+  // so it NEVER blinks out or disappears while the dealer's final card animation finishes!
+  const pinnedEntries = cards.map((card, idx) => {
+    const r = prevCardRects.get(card.id);
+    if (r) {
+      const startX = r.left + r.width / 2;
+      const startY = r.top + r.height / 2;
+      const el = createFlyingCardEl(card, startX, startY, "");
+      layer.appendChild(el);
+      return { card, idx, el, startX, startY };
+    }
+    // Newly dropped final card (not in prevCardRects): appears right when its drop finishes
+    return { card, idx, el: null, startX: tableCenter.x, startY: tableCenter.y };
+  });
+
   setTimeout(() => {
-    const layer = getFxLayer();
-    const tableEl = document.querySelector("#tableCards");
-    const tableCenter = getCenterRect(tableEl);
     const pileEl = holderSeat !== null ? document.querySelector(`#eatenPile-${holderSeat}`) : null;
     const destEl = pileEl || document.querySelector(SEAT_SELECTORS[holderRelPos] || SEAT_SELECTORS[collectorRelPos]);
     const dest = getCenterRect(destEl);
@@ -293,13 +309,15 @@ export function animateLeftoverCollect({
     const gatherOffset = gatherMs / totalDur;
     const holdOffset = (gatherMs + holdMs) / totalDur;
 
-    cards.forEach((card, idx) => {
-      const r = prevCardRects.get(card.id);
-      const startX = r ? r.left + r.width / 2 : tableCenter.x + (idx - (cards.length - 1) / 2) * 28;
-      const startY = r ? r.top + r.height / 2 : tableCenter.y;
-
-      const el = createFlyingCardEl(card, startX, startY, "fx-capture-glow");
-      layer.appendChild(el);
+    pinnedEntries.forEach((entry) => {
+      const { card, idx, startX, startY } = entry;
+      let el = entry.el;
+      if (!el) {
+        el = createFlyingCardEl(card, startX, startY, "fx-capture-glow");
+        layer.appendChild(el);
+      } else {
+        el.classList.add("fx-capture-glow");
+      }
 
       const midDx = tableCenter.x - startX + (idx - (cards.length - 1) / 2) * 8;
       const midDy = tableCenter.y - startY - 10;

@@ -318,6 +318,11 @@ function render() {
 
   renderStatus();
 
+  if (appState.view !== "GAME") {
+    const overlay = $("#tableOverlay");
+    if (overlay) overlay.style.display = "none";
+  }
+
   if (appState.view === "WAITING") {
     renderWaitingRoom();
   } else if (appState.view === "GAME") {
@@ -1066,10 +1071,16 @@ function renderGameTable() {
       return parts.length ? parts.join(`<span class="go-plus">·</span>`) : `<span class="go-chip">0</span>`;
     };
 
+    const winHeadline = is1v1
+      ? `${winLabel} RBE7 L'TAR7!`
+      : winLabel === "HNA"
+      ? "HNA RBE7NA L'TAR7!"
+      : "HOMA REB7O L'TAR7!";
+
     overlay.style.display = "flex";
     overlay.innerHTML = `
       <div class="modal-card is-win">
-        <h3>${winLabel} RBE7 L'TAR7!</h3>
+        <h3>${winHeadline}</h3>
         <p class="modal-sub">DEFA3 KBIR + DEFA3 SGHIR</p>
         <div class="summary-grid">
           <div class="summary-row is-winner-row">
@@ -1128,6 +1139,10 @@ function leaveRoom() {
     appState.cancelMaklaAnim();
     appState.cancelMaklaAnim = null;
   }
+  appState.historyOpen = false;
+  $("#historyDrawer")?.classList.remove("is-open");
+  const overlay = $("#tableOverlay");
+  if (overlay) overlay.style.display = "none";
   room.destroy();
   appState.view = "LOBBY";
   appState.roomCode = null;

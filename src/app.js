@@ -714,6 +714,7 @@ function renderGameTable() {
         .join("");
 
       tableEl.classList.add("is-counting");
+      appState.domKeys["#tableCards"] = "__DRAW12__";
       tableEl.innerHTML = `
         <div class="draw12-arena ${is1v1 ? "is-1v1" : ""}">
           <div class="draw12-spot is-north" id="draw12Spot-2">
@@ -837,6 +838,7 @@ function renderGameTable() {
         if (!appState.game || appState.game.phase !== "DEAL_SUMMARY") return;
 
         tableEl.classList.add("is-counting");
+        appState.domKeys["#tableCards"] = "__COUNTING__";
         tableEl.innerHTML = `
           <div class="felt-count-stage">
             <div class="team-count-zone ${oppCls}" id="oppZone">
@@ -1133,6 +1135,7 @@ function leaveRoom() {
   appState.lastDraw12Key = null;
   appState.lastDealSummaryKey = null;
   appState.lastRoundKey = null;
+  appState.domKeys = {};
   appState.seats = [null, null, null, null];
   appState.mySeat = null;
   appState.statusMsg = "";

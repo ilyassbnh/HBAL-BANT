@@ -589,11 +589,11 @@ export function runMaklaCountAnimation({
     cancelled = true;
     timers.forEach(clearTimeout);
     if (myCountEl) {
-      myCountEl.textContent = `${myTeamName} (NTA): ${totalMy}${extrasMy > 0 ? ` (+${extrasMy} BOUNT)` : ""}`;
+      myCountEl.textContent = `${myTeamName}: ${totalMy}${extrasMy > 0 ? ` (+${extrasMy})` : ""}`;
       if (extrasMy > 0) myCountEl.classList.add("is-winner-count");
     }
     if (oppCountEl) {
-      oppCountEl.textContent = `${oppTeamName}: ${totalOpp}${extrasOpp > 0 ? ` (+${extrasOpp} BOUNT)` : ""}`;
+      oppCountEl.textContent = `${oppTeamName}: ${totalOpp}${extrasOpp > 0 ? ` (+${extrasOpp})` : ""}`;
       if (extrasOpp > 0) oppCountEl.classList.add("is-winner-count");
     }
     if (phaseEl) phaseEl.textContent = "L'7SAB SALA · L'KARTA DAZET";
@@ -688,8 +688,8 @@ export function runMaklaCountAnimation({
         landFaceUpOnPile(myPiles, myPileCounts, pileIdx, card, num, isSpecial);
         if (myCountEl) {
           myCountEl.textContent = isSpecial
-            ? `${myTeamName} (NTA): ${num} (+${num - 20} BOUNT)`
-            : `${myTeamName} (NTA): ${num}`;
+            ? `${myTeamName}: ${num} (+${num - 20})`
+            : `${myTeamName}: ${num}`;
           if (isSpecial) myCountEl.classList.add("is-winner-count");
         }
         if (isSpecial) {
@@ -724,7 +724,7 @@ export function runMaklaCountAnimation({
         landFaceUpOnPile(oppPiles, oppPileCounts, pileIdx, card, num, isSpecial);
         if (oppCountEl) {
           oppCountEl.textContent = isSpecial
-            ? `${oppTeamName}: ${num} (+${num - 20} BOUNT)`
+            ? `${oppTeamName}: ${num} (+${num - 20})`
             : `${oppTeamName}: ${num}`;
           if (isSpecial) oppCountEl.classList.add("is-winner-count");
         }

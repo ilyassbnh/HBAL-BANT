@@ -36,6 +36,7 @@ const appState = {
   cancelDraw12Anim: null,
   lastDealSummaryKey: null,
   cancelMaklaAnim: null,
+  countingMountTimer: null,
   autoNextDealTimer: null,
   speed: "normal",
   domKeys: {},
@@ -460,45 +461,40 @@ function renderGameTable() {
   const myPlayer = g.players[southSeat];
   const isMyTurn = g.phase === "PLAYING" && g.currentSeat === southSeat;
 
-  // Center meta strip (minimalist Darija)
-  const dealerName = g.players[g.dealerSeat]?.name || "";
-  const turnName = g.players[g.currentSeat]?.name || "";
+  // Center meta strip (ultra-clean, minimal text)
   const isLastRound = g.roundIndex === totalRounds - 1;
-  $("#metaDeal").textContent =
-    g.phase === "DRAW_12"
-      ? "QER3A 12"
-      : isLastRound
-      ? "TAR7 L9A3A"
-      : `J${g.roundIndex + 1}/${totalRounds}`;
-  $("#metaDealer").textContent = g.phase === "DRAW_12" ? "QER3A" : `D: ${dealerName}`;
-  $("#metaTurn").textContent =
-    g.phase === "DRAW_12"
-      ? "TWZI3 12"
-      : g.phase === "PLAYING"
-      ? isMyTurn
-        ? "DOWREK"
-        : turnName
-      : g.phase === "DEAL_SUMMARY"
-      ? "L'7SAB"
-      : "SALA";
-  $("#metaTurn").classList.toggle("is-my-turn", isMyTurn);
+  const metaDealEl = $("#metaDeal");
+  if (g.phase === "DRAW_12") {
+    metaDealEl.textContent = "";
+    metaDealEl.style.display = "none";
+  } else {
+    metaDealEl.style.display = "inline-flex";
+    metaDealEl.textContent = isLastRound ? "TAR7 L9A3A" : `${g.roundIndex + 1}/${totalRounds}`;
+  }
+  const metaDealerEl = $("#metaDealer");
+  if (metaDealerEl) metaDealerEl.style.display = "none";
 
-  // Chain badge
+  const metaTurnEl = $("#metaTurn");
+  if (isMyTurn) {
+    metaTurnEl.textContent = "DOWREK";
+    metaTurnEl.style.display = "inline-flex";
+  } else {
+    metaTurnEl.textContent = "";
+    metaTurnEl.style.display = "none";
+  }
+  metaTurnEl.classList.toggle("is-my-turn", isMyTurn);
+
+  // Chain badge (compact)
   const chainEl = $("#chainBadge");
   if (g.chain && g.chain.count >= 2) {
-    const label =
-      g.chain.count === 2
-        ? `DERBA ${g.chain.rank} — LI TAB3 = 7BEL!`
-        : `7BEL ${g.chain.rank} — LI TAB3 = 2 7BAL!`;
-    chainEl.textContent = label;
+    chainEl.textContent = g.chain.count === 2 ? `DERBA ${g.chain.rank}` : `7BEL ${g.chain.rank}`;
     chainEl.style.display = "inline-flex";
   } else {
     chainEl.style.display = "none";
   }
 
-  // Event callout
-  const banner = getEventBannerText(g);
-  $("#eventBanner").textContent = banner;
+  // Keep table clean — no verbose sentence banner on the felt
+  $("#eventBanner").textContent = "";
 
   // Squeezed, tight organic cluster around the center so rocks & sticks sit together like a real pile
   const SCATTER_SLOTS = [
@@ -541,10 +537,7 @@ function renderGameTable() {
     const hasBank = team.defa3Sghir > 0 || team.defa3Kbir > 0;
     return `
       <div class="token-tray ${teamCls}" id="${trayId}" title="${label}: ${team.bount} Bount, ${team.hbel} 7bel">
-        <div class="token-tray-head">
-          <span class="token-tray-title">${label}</span>
-          ${team.endgameLimit ? `<span class="hud-limit-tag">7ADD (${team.bountsToWin})</span>` : ""}
-        </div>
+        ${team.endgameLimit ? `<div class="token-tray-head"><span class="hud-limit-tag">7ADD (${team.bountsToWin})</span></div>` : ""}
         <div class="token-scatter">${renderMessyPieces(Math.min(8, team.bount), Math.min(6, team.hbel), seedOffset)}</div>
         ${
           hasBank
@@ -564,9 +557,6 @@ function renderGameTable() {
   const remSticks = Math.max(0, 6 - g.teams[0].hbel - g.teams[1].hbel);
   const bankTrayHTML = `
     <div class="token-tray is-bank" id="bankTray" title="L'Banka: ${remRocks}/8 7jar o ${remSticks}/6 3wad">
-      <div class="token-tray-head">
-        <span class="token-tray-title">L'BANKA</span>
-      </div>
       <div class="token-scatter is-bank-scatter">${renderMessyPieces(remRocks, remSticks, 3)}</div>
     </div>
   `;
@@ -799,6 +789,10 @@ function renderGameTable() {
         appState.cancelMaklaAnim();
         appState.cancelMaklaAnim = null;
       }
+      if (appState.countingMountTimer) {
+        clearTimeout(appState.countingMountTimer);
+        appState.countingMountTimer = null;
+      }
       if (appState.autoNextDealTimer) {
         clearTimeout(appState.autoNextDealTimer);
         appState.autoNextDealTimer = null;
@@ -816,98 +810,111 @@ function renderGameTable() {
         ds.qaaResult === "NO 9A3A"
           ? "MA KAYNACH 9A3A"
           : ds.qaaResult === "NORMAL"
-          ? "3ADI"
+          ? ""
           : ds.qaaResult;
 
-      tableEl.classList.add("is-counting");
-      tableEl.innerHTML = `
-        <div class="felt-count-stage">
-          <!-- OPPONENT COUNTING ZONE (IN FRONT OF OPPONENTS) -->
-          <div class="team-count-zone ${oppCls}" id="oppZone">
-            <div class="zone-head">
-              <span id="maklaCountOpp" class="team-live-pill ${oppCls}">${oppTeamName}: 0</span>
-              <span class="zone-tag">JIHT L'KHASM</span>
-            </div>
-            <div class="felt-row-4">${renderPileRow("opp")}</div>
-            <div id="oppSpecialCards" class="makla-special-cards"></div>
-          </div>
-
-          <!-- CENTER STATUS & ACTION STRIP -->
-          <div class="felt-mid-strip">
-            <span class="felt-qaa-pill">9A3A: ${qaaLabel}</span>
-            <span id="maklaPhaseLabel" class="makla-phase">KOL FRIQ KAY7SEB GDDAMO...</span>
-            <div class="felt-count-actions">
-              <button class="btn btn-ghost" id="skipCountBtn">FAWT</button>
-              <button class="btn btn-primary" id="nextDealBtn" disabled>KAY7SEB...</button>
-            </div>
-          </div>
-          <div id="deckPassBanner" class="deck-pass-banner"></div>
-
-          <!-- YOUR TEAM COUNTING ZONE (IN FRONT OF YOU) -->
-          <div class="team-count-zone ${myCls}" id="myZone">
-            <div class="zone-head">
-              <span id="maklaCountMy" class="team-live-pill ${myCls}">${myTeamName} (NTA): 0</span>
-              <span class="zone-tag">JIHTEK</span>
-            </div>
-            <div class="felt-row-4">${renderPileRow("my")}</div>
-            <div id="mySpecialCards" class="makla-special-cards"></div>
-          </div>
-        </div>
-      `;
-
-      const nextBtn = tableEl.querySelector("#nextDealBtn");
-      const skipBtn = tableEl.querySelector("#skipCountBtn");
-      const triggerNextDeal = () => {
-        if (appState.autoNextDealTimer) {
-          clearTimeout(appState.autoNextDealTimer);
-          appState.autoNextDealTimer = null;
-        }
-        appState.lastDealSummaryKey = null;
-        tableEl.classList.remove("is-counting");
-        room.requestNextDeal();
-      };
-      const enableNext = () => {
-        if (nextBtn) {
-          nextBtn.disabled = false;
-          nextBtn.textContent = `TWZI3A ${ds.dealNumber + 1}...`;
-        }
-        if (skipBtn) skipBtn.style.display = "none";
-        if (appState.isHost && !appState.autoNextDealTimer) {
-          appState.autoNextDealTimer = setTimeout(() => {
-            appState.autoNextDealTimer = null;
-            if (appState.game && appState.game.phase === "DEAL_SUMMARY") {
-              triggerNextDeal();
-            }
-          }, 1200);
-        }
-      };
-
+      const speedMult = appState.speed === "fast" ? 0.6 : 1;
       const leftoverEv = (g.lastEvent?.events || []).find((e) => e.type === "LEFTOVER_COLLECT");
-      const leftoverDelayMs = leftoverEv?.cards?.length
-        ? (g.lastEvent?.didCapture ? 950 : 420) + 1950 + leftoverEv.cards.length * 125
-        : 0;
+      const preCountDelayMs = leftoverEv?.cards?.length
+        ? Math.round(((g.lastEvent?.didCapture ? 1050 : 450) + 1950 + leftoverEv.cards.length * 125) * speedMult)
+        : g.lastEvent?.didCapture
+        ? Math.round(1150 * speedMult)
+        : Math.round(450 * speedMult);
 
-      const finishAnim = runMaklaCountAnimation({
-        tableContainer: tableEl,
-        myTeamName,
-        oppTeamName,
-        myCaptured,
-        oppCaptured,
-        myRelPos: 0,
-        oppRelPos: is1v1 ? 2 : 1,
-        nextDealerRelPos,
-        nextDealerName,
-        initialDelayMs: leftoverDelayMs,
-        speedMult: appState.speed === "fast" ? 0.6 : 1,
-        onComplete: enableNext,
-      });
-      appState.cancelMaklaAnim = finishAnim;
+      // Keep felt clean while final capture + leftover sweep animation plays!
+      tableEl.classList.remove("is-counting");
+      tableEl.innerHTML = "";
+      appState.domKeys["#tableCards"] = "";
 
-      skipBtn.addEventListener("click", () => finishAnim());
-      nextBtn.addEventListener("click", triggerNextDeal);
+      const mountCountingBoard = () => {
+        appState.countingMountTimer = null;
+        if (!appState.game || appState.game.phase !== "DEAL_SUMMARY") return;
+
+        tableEl.classList.add("is-counting");
+        tableEl.innerHTML = `
+          <div class="felt-count-stage">
+            <div class="team-count-zone ${oppCls}" id="oppZone">
+              <div class="zone-head">
+                <span id="maklaCountOpp" class="team-live-pill ${oppCls}">${oppTeamName}: 0</span>
+              </div>
+              <div class="felt-row-4">${renderPileRow("opp")}</div>
+              <div id="oppSpecialCards" class="makla-special-cards"></div>
+            </div>
+
+            <div class="felt-mid-strip">
+              ${qaaLabel ? `<span class="felt-qaa-pill">${qaaLabel}</span>` : ""}
+              <div class="felt-count-actions">
+                <button class="btn btn-ghost" id="skipCountBtn">FAWT</button>
+                <button class="btn btn-primary" id="nextDealBtn" style="display:none;"></button>
+              </div>
+            </div>
+
+            <div class="team-count-zone ${myCls}" id="myZone">
+              <div class="zone-head">
+                <span id="maklaCountMy" class="team-live-pill ${myCls}">${myTeamName}: 0</span>
+              </div>
+              <div class="felt-row-4">${renderPileRow("my")}</div>
+              <div id="mySpecialCards" class="makla-special-cards"></div>
+            </div>
+          </div>
+        `;
+
+        const nextBtn = tableEl.querySelector("#nextDealBtn");
+        const skipBtn = tableEl.querySelector("#skipCountBtn");
+        const triggerNextDeal = () => {
+          if (appState.autoNextDealTimer) {
+            clearTimeout(appState.autoNextDealTimer);
+            appState.autoNextDealTimer = null;
+          }
+          appState.lastDealSummaryKey = null;
+          tableEl.classList.remove("is-counting");
+          room.requestNextDeal();
+        };
+        const enableNext = () => {
+          if (skipBtn) skipBtn.style.display = "none";
+          if (nextBtn) {
+            nextBtn.style.display = "inline-flex";
+            nextBtn.disabled = false;
+            nextBtn.textContent = `TWZI3A ${ds.dealNumber + 1}`;
+          }
+          if (appState.isHost && !appState.autoNextDealTimer) {
+            appState.autoNextDealTimer = setTimeout(() => {
+              appState.autoNextDealTimer = null;
+              if (appState.game && appState.game.phase === "DEAL_SUMMARY") {
+                triggerNextDeal();
+              }
+            }, 1200);
+          }
+        };
+
+        const finishAnim = runMaklaCountAnimation({
+          tableContainer: tableEl,
+          myTeamName,
+          oppTeamName,
+          myCaptured,
+          oppCaptured,
+          myRelPos: 0,
+          oppRelPos: is1v1 ? 2 : 1,
+          nextDealerRelPos,
+          nextDealerName,
+          initialDelayMs: 0,
+          speedMult,
+          onComplete: enableNext,
+        });
+        appState.cancelMaklaAnim = finishAnim;
+
+        skipBtn.addEventListener("click", () => finishAnim());
+        nextBtn.addEventListener("click", triggerNextDeal);
+      };
+
+      appState.countingMountTimer = setTimeout(mountCountingBoard, preCountDelayMs);
     }
   } else {
     appState.lastDraw12Key = null;
+    if (appState.countingMountTimer) {
+      clearTimeout(appState.countingMountTimer);
+      appState.countingMountTimer = null;
+    }
     if (appState.autoNextDealTimer) {
       clearTimeout(appState.autoNextDealTimer);
       appState.autoNextDealTimer = null;
@@ -915,7 +922,7 @@ function renderGameTable() {
     tableEl.classList.remove("is-counting");
     if (g.table.length === 0) {
       appState.tableSlots.fill(null);
-      setIfChanged("#tableCards", tableEl, `<div class="table-empty">L'TABLA KHAWYA</div>`);
+      setIfChanged("#tableCards", tableEl, "");
     } else {
       // Sync fixed table slots so existing cards NEVER move until eaten!
       const liveMap = new Map(g.table.map((c) => [c.id, c]));
@@ -961,7 +968,7 @@ function renderGameTable() {
     : g.dealerSeat === southSeat
     ? renderDealerDeckHTML(g.deckCount)
     : renderEatenPileHTML(southSeat, myPlayer.eatenCount || 0);
-  const myDisplayName = myPlayer.name.toUpperCase() === "NTA" ? "NTA" : `${myPlayer.name} (NTA)`;
+  const myDisplayName = myPlayer.name;
 
   $("#seatSouthInfo").innerHTML = `
     <div class="south-header-row">
@@ -1092,6 +1099,10 @@ function updateTablePreviewOnly() {
 }
 
 function leaveRoom() {
+  if (appState.countingMountTimer) {
+    clearTimeout(appState.countingMountTimer);
+    appState.countingMountTimer = null;
+  }
   if (appState.autoNextDealTimer) {
     clearTimeout(appState.autoNextDealTimer);
     appState.autoNextDealTimer = null;

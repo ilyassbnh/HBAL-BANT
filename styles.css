@@ -1022,8 +1022,8 @@ button.lobby-seat.is-ai:hover { opacity: 0.85; }
   height: 135px;
   padding: 0;
   border-radius: 8px;
-  background-color: transparent;
-  border: none;
+  background-color: #fff;
+  border: 1px solid #d5cab7;
   box-shadow: 0 4px 10px rgba(31, 26, 22, 0.24);
   position: relative;
   user-select: none;
@@ -1169,8 +1169,8 @@ button.lobby-seat.is-ai:hover { opacity: 0.85; }
 }
 
 .mcard-back {
-  background: transparent;
-  border: none;
+  background: #fff;
+  border: 1px solid #d5cab7;
   padding: 0;
 }
 
@@ -1218,8 +1218,8 @@ button.lobby-seat.is-ai:hover { opacity: 0.85; }
 
 .fx-card.fx-capture-glow .mcard {
   border-color: var(--indigo);
-  outline: 3px solid var(--indigo);
-  outline-offset: 2px;
+  outline: 2.5px solid var(--indigo);
+  outline-offset: 0;
   box-shadow: 0 12px 26px rgba(31, 26, 22, 0.45);
 }
 

@@ -265,10 +265,15 @@ export function animateLeftoverCollect({
   holderSeat = null,
   collectorName = "",
   delayMs = 450,
+  droppedCard = null,
+  dropFromRelPos = null,
+  dropEvents = [],
+  dropActorName = "",
   speedMult = 1,
 }) {
   if (!cards.length) return;
   if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+    if (dropEvents.length) triggerEventCallouts(dropEvents, dropActorName);
     showCallout("AKHER MAKLA!", `${collectorName} JME3 ${cards.length} WARA9AT`, "emerald");
     return;
   }
@@ -278,8 +283,31 @@ export function animateLeftoverCollect({
   const tableCenter = getCenterRect(tableEl);
   const startDelay = Math.round(delayMs * speedMult);
 
+  // Pick a clean open spot on the table for the dealer's newly dropped final card
+  // so it sits visibly beside existing table cards instead of overlapping them.
+  let dropX = tableCenter.x;
+  let dropY = tableCenter.y;
+  if (droppedCard) {
+    const existingRects = cards
+      .map((c) => prevCardRects.get(c.id))
+      .filter(Boolean);
+    if (existingRects.length) {
+      const rightMost = Math.max(...existingRects.map((r) => r.right));
+      const avgY = existingRects.reduce((s, r) => s + r.top + r.height / 2, 0) / existingRects.length;
+      const cardW = existingRects[0].width || 76;
+      const maxRight = tableEl ? tableEl.getBoundingClientRect().right - cardW / 2 : window.innerWidth - 60;
+      if (rightMost + cardW * 0.65 <= maxRight) {
+        dropX = rightMost + cardW * 0.58;
+        dropY = avgY;
+      } else {
+        dropX = tableCenter.x;
+        dropY = Math.max(...existingRects.map((r) => r.bottom)) + 34;
+      }
+    }
+  }
+
   // Immediately pin every card that was ALREADY on the table at its exact pre-render position
-  // so it NEVER blinks out or disappears while the dealer's final card animation finishes!
+  // so it NEVER blinks out or disappears while the dealer's final card animation plays!
   const pinnedEntries = cards.map((card, idx) => {
     const r = prevCardRects.get(card.id);
     if (r) {
@@ -289,7 +317,28 @@ export function animateLeftoverCollect({
       layer.appendChild(el);
       return { card, idx, el, startX, startY };
     }
-    // Newly dropped final card (not in prevCardRects): appears right when its drop finishes
+
+    // Dealer's final non-hitting card: fly it from dealer's seat to the open table spot and let it rest there!
+    if (droppedCard && card.id === droppedCard.id && dropFromRelPos !== null) {
+      const fromEl = document.querySelector(SEAT_SELECTORS[dropFromRelPos] || "#tableCards");
+      const from = getCenterRect(fromEl);
+      const el = createFlyingCardEl(card, dropX, dropY, "");
+      layer.appendChild(el);
+      const fdx = from.x - dropX;
+      const fdy = from.y - dropY;
+      el.animate(
+        [
+          { transform: `translate(calc(-50% + ${fdx}px), calc(-50% + ${fdy}px)) scale(0.84)`, opacity: 0.85 },
+          { transform: "translate(-50%, -50%) scale(1)", opacity: 1 },
+        ],
+        { duration: Math.round(380 * speedMult), easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" }
+      );
+      if (dropEvents.length) {
+        setTimeout(() => triggerEventCallouts(dropEvents, dropActorName), Math.round(220 * speedMult));
+      }
+      return { card, idx, el, startX: dropX, startY: dropY };
+    }
+
     return { card, idx, el: null, startX: tableCenter.x, startY: tableCenter.y };
   });
 

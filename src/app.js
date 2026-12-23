@@ -169,29 +169,15 @@ function triggerEventAnimation(prevGame, game, mySeat, prevCardRects = new Map()
   const holderRelPos = getRelativePos(holderSeat, mySeat, game.playerCount);
   const actorName = game.players[ev.seat]?.name || "PLAYER";
 
-  animatePlayMove({
-    relativePos: relPos,
-    holderRelPos,
-    holderSeat,
-    card: ev.card,
-    didCapture: !!ev.didCapture,
-    capturedCards,
-    prevCardRects,
-    actorSeat: ev.seat,
-    events: ev.events || [],
-    actorName,
-    speedMult,
-  });
-
-  // End-of-deal leftover collection: whoever made the last capture sweeps all remaining table cards!
   const leftoverEv = (ev.events || []).find((e) => e.type === "LEFTOVER_COLLECT");
-  if (leftoverEv && leftoverEv.cards?.length) {
+  const isFinalMissWithLeftover = !ev.didCapture && leftoverEv && leftoverEv.cards?.length;
+
+  if (isFinalMissWithLeftover) {
+    // Dealer didn't hit on the final card: put the card down cleanly on the table, pause so everyone sees it,
+    // then the last capturer sweeps ALL remaining cards (including that dropped card)!
     const collectorRelPos = getRelativePos(leftoverEv.seat, mySeat, game.playerCount);
     const leftoverHolderRelPos = getRelativePos(leftoverEv.holderSeat ?? leftoverEv.seat, mySeat, game.playerCount);
     const collectorName = game.players[leftoverEv.seat]?.name || "L3AB";
-    const playDurMs = ev.didCapture
-      ? 300 + Math.max(0, capturedCards.length - 1) * 260 + 280 + 360 + 80
-      : 420;
     animateLeftoverCollect({
       cards: leftoverEv.cards,
       prevCardRects,
@@ -199,9 +185,45 @@ function triggerEventAnimation(prevGame, game, mySeat, prevCardRects = new Map()
       holderRelPos: leftoverHolderRelPos,
       holderSeat: leftoverEv.holderSeat ?? leftoverEv.seat,
       collectorName,
-      delayMs: playDurMs,
+      delayMs: 1100, // 380ms put-down flight + ~720ms clear rest on table before sweep
+      droppedCard: ev.card,
+      dropFromRelPos: relPos,
+      dropEvents: ev.events || [],
+      dropActorName: actorName,
       speedMult,
     });
+  } else {
+    animatePlayMove({
+      relativePos: relPos,
+      holderRelPos,
+      holderSeat,
+      card: ev.card,
+      didCapture: !!ev.didCapture,
+      capturedCards,
+      prevCardRects,
+      actorSeat: ev.seat,
+      events: ev.events || [],
+      actorName,
+      speedMult,
+    });
+
+    // End-of-deal leftover collection after a final capture: sweep remaining table cards!
+    if (leftoverEv && leftoverEv.cards?.length) {
+      const collectorRelPos = getRelativePos(leftoverEv.seat, mySeat, game.playerCount);
+      const leftoverHolderRelPos = getRelativePos(leftoverEv.holderSeat ?? leftoverEv.seat, mySeat, game.playerCount);
+      const collectorName = game.players[leftoverEv.seat]?.name || "L3AB";
+      const playDurMs = 300 + Math.max(0, capturedCards.length - 1) * 260 + 280 + 360 + 80;
+      animateLeftoverCollect({
+        cards: leftoverEv.cards,
+        prevCardRects,
+        collectorRelPos,
+        holderRelPos: leftoverHolderRelPos,
+        holderSeat: leftoverEv.holderSeat ?? leftoverEv.seat,
+        collectorName,
+        delayMs: playDurMs,
+        speedMult,
+      });
+    }
   }
 
   // Highlight the newly landed card on table if it was a drop
@@ -825,10 +847,12 @@ function renderGameTable() {
       const speedMult = appState.speed === "fast" ? 0.6 : 1;
       const capEv = (g.lastEvent?.events || []).find((e) => e.type === "CAPTURE");
       const capLen = capEv?.captured?.length || 0;
+      const leftoverEv = (g.lastEvent?.events || []).find((e) => e.type === "LEFTOVER_COLLECT");
       const playDurMs = g.lastEvent?.didCapture
         ? 300 + Math.max(0, capLen - 1) * 260 + 280 + 360 + 80
+        : leftoverEv?.cards?.length
+        ? 1100
         : 420;
-      const leftoverEv = (g.lastEvent?.events || []).find((e) => e.type === "LEFTOVER_COLLECT");
       const preCountDelayMs = leftoverEv?.cards?.length
         ? Math.round((playDurMs + 1950 + leftoverEv.cards.length * 125) * speedMult)
         : Math.round((playDurMs + 120) * speedMult);

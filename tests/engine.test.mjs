@@ -5,6 +5,8 @@ import {
   createRng,
   shuffleDeck,
   createInitialGameState,
+  runDraw12,
+  finishDraw12,
   startNewDeal,
   playCard,
   detectHandBonus,
@@ -575,6 +577,44 @@ test("17. 1v1 9a3a on Round 5 last card & AI vs AI stress test (15 full matches)
     }
   }
   console.log(`        (15 full 1v1 AI vs AI matches OK across ${totalTurns} turns)`);
+});
+
+test("18. 12-draw (Qer3a dial 12): picks first dealer and 2v2 teams from 1st & 2nd 12s, and 1v1 first dealer", () => {
+  // 2v2: 1st & 2nd players to get a 12 become Team A (seats 0 & 2), 1st becomes Dealer
+  const players4 = ["AMINE", "YASSINE", "OMAR", "KARIM"];
+  const d4 = runDraw12({ players: players4, format: "2v2", seed: 777 });
+  assert.equal(d4.winners.length, 2);
+  assert.notEqual(d4.winners[0], d4.winners[1]);
+  assert.equal(d4.orderedSlots[0], d4.winners[0]);
+  assert.equal(d4.orderedSlots[2], d4.winners[1]);
+  assert.equal(d4.startingDealer, 0);
+  const twelveSteps = d4.steps.filter((s) => s.isTwelve);
+  assert.equal(twelveSteps.length, 2);
+  assert.equal(twelveSteps[0].card.rank, 12);
+  assert.equal(twelveSteps[1].card.rank, 12);
+
+  // Start in DRAW_12 phase and transition cleanly via finishDraw12
+  const orderedNames = d4.orderedSlots.map((i) => players4[i]);
+  const s = createInitialGameState({
+    players: orderedNames,
+    format: "2v2",
+    seed: 777,
+    startingDealer: d4.startingDealer,
+    draw12: d4,
+  });
+  assert.equal(s.phase, "DRAW_12");
+  assert.equal(finishDraw12(s), true);
+  assert.equal(s.phase, "PLAYING");
+  assert.equal(s.dealerSeat, 0);
+  assert.equal(s.players[0].name, d4.firstDealerName);
+  assert.equal(s.players[2].name, d4.partnerName);
+  assertZoneInvariants(s);
+
+  // 1v1: 1st player to get a 12 becomes Dealer
+  const d2 = runDraw12({ players: ["AMINE", "YASSINE"], format: "1v1", seed: 888 });
+  assert.equal(d2.winners.length, 1);
+  assert.equal(d2.startingDealer, d2.winners[0]);
+  assert.equal(d2.steps.filter((x) => x.isTwelve).length, 1);
 });
 
 console.log(`\n${passed} tests passed.\n`);

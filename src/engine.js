@@ -245,11 +245,80 @@ export function getCapturePreview(table, card) {
   return captured;
 }
 
+// Run the traditional Moroccan 12-draw ("Qer3a dial 12") to decide the first dealer
+// (and in 2v2, the teams: the 1st and 2nd players to get a 12 become partners on Team A).
+export function runDraw12({ players, format = "2v2", seed = Date.now() }) {
+  const resolvedFormat = format === "1v1" ? "1v1" : "2v2";
+  const n = resolvedFormat === "1v1" ? 2 : 4;
+  const rng = createRng((seed ^ 0x12121212) >>> 0);
+  const deck = shuffleDeck(createDeck(), rng);
+
+  const steps = [];
+  const winners = [];
+  const targetWinners = resolvedFormat === "1v1" ? 1 : 2;
+  let cursor = 0;
+
+  while (deck.length > 0 && winners.length < targetWinners) {
+    const slot = cursor % n;
+    cursor++;
+    // In 2v2, once the 1st player got a 12, skip them while finding their partner
+    if (winners.includes(slot)) continue;
+
+    const card = deck.pop();
+    const isTwelve = card.rank === 12;
+    let pickOrder = null;
+    if (isTwelve) {
+      winners.push(slot);
+      pickOrder = winners.length;
+    }
+    steps.push({
+      origSlot: slot,
+      name: players[slot],
+      card,
+      isTwelve,
+      pickOrder,
+    });
+  }
+
+  let orderedSlots;
+  let startingDealer;
+  let teamANames;
+  let teamBNames;
+
+  if (resolvedFormat === "2v2") {
+    const others = [0, 1, 2, 3].filter((i) => !winners.includes(i));
+    // Seat 0 = 1st 12 (Dealer, Team A), Seat 2 = 2nd 12 (Partner, Team A)
+    // Seat 1 & Seat 3 = remaining 2 players (Team B)
+    orderedSlots = [winners[0], others[0], winners[1], others[1]];
+    startingDealer = 0;
+    teamANames = [players[winners[0]], players[winners[1]]];
+    teamBNames = [players[others[0]], players[others[1]]];
+  } else {
+    orderedSlots = [0, 1];
+    startingDealer = winners[0];
+    teamANames = [players[0]];
+    teamBNames = [players[1]];
+  }
+
+  return {
+    format: resolvedFormat,
+    steps,
+    winners,
+    orderedSlots,
+    startingDealer,
+    firstDealerName: players[winners[0]],
+    partnerName: winners.length > 1 ? players[winners[1]] : null,
+    teamANames,
+    teamBNames,
+  };
+}
+
 export function createInitialGameState({
   players = null,
   format = null,
   seed = Date.now(),
   startingDealer = 0,
+  draw12 = null,
 } = {}) {
   const resolvedFormat =
     format === "1v1" || (!format && Array.isArray(players) && players.length === 2)
@@ -270,7 +339,8 @@ export function createInitialGameState({
     roundDealCounts,
     seed: seed >>> 0,
     rngStep: 0,
-    phase: "PLAYING", // PLAYING | DEAL_SUMMARY | GAME_OVER
+    phase: draw12 ? "DRAW_12" : "PLAYING", // DRAW_12 | PLAYING | DEAL_SUMMARY | GAME_OVER
+    draw12: draw12 || null,
     dealNumber: 0,
     roundIndex: 0, // 2v2: 0..2 (4-3-3), 1v1: 0..4 (4-4-4-4-4)
     dealerSeat: (startingDealer - 1 + playerCount) % playerCount, // incremented on startNewDeal
@@ -313,8 +383,17 @@ export function createInitialGameState({
     actionSeq: 0,
   };
 
-  startNewDeal(state);
+  if (!draw12) {
+    startNewDeal(state);
+  }
   return state;
+}
+
+export function finishDraw12(state) {
+  if (!state || state.phase !== "DRAW_12") return false;
+  state.draw12 = null;
+  startNewDeal(state);
+  return true;
 }
 
 function getDeckRng(state) {
@@ -352,7 +431,7 @@ function awardPoints(state, teamIndex, { bount = 0, hbel = 0, reason, bonusType 
   if (hasWon(team)) {
     state.winnerTeam = teamIndex;
     state.phase = "GAME_OVER";
-    pushHistory(state, `${team.name} RBE7 L'MATSH!`, "win");
+    pushHistory(state, `${team.name} RBE7 L'TAR7!`, "win");
   }
   return true;
 }
@@ -895,6 +974,7 @@ export function getPublicStateForSeat(state, viewerSeat) {
     roundDealCounts: state.roundDealCounts,
     totalRounds: state.roundDealCounts.length,
     phase: state.phase,
+    draw12: state.phase === "DRAW_12" ? state.draw12 : null,
     dealNumber: state.dealNumber,
     roundIndex: state.roundIndex,
     dealerSeat: state.dealerSeat,

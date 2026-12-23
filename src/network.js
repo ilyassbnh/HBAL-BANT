@@ -5,6 +5,8 @@
 
 import {
   createInitialGameState,
+  runDraw12,
+  finishDraw12,
   startNewDeal,
   playCard,
   getPublicStateForSeat,
@@ -358,20 +360,49 @@ export class RoomManager {
     }
   }
 
+  _startMatchWithDraw12() {
+    this._clearAiTimer();
+    const seed = Date.now() ^ Math.floor(Math.random() * 1e9);
+    const initialNames = this.seats.map((s) => s?.name || "PLAYER");
+    const draw12 = runDraw12({ players: initialNames, format: this.format, seed });
+
+    // Reorder seats so 1st & 2nd players who got 12 are Team A (seats 0 & 2) in 2v2
+    this.seats = draw12.orderedSlots.map((origIdx) => this.seats[origIdx]);
+    this.mySeat = this.seats.findIndex((s) => s && s.clientId === this.clientId);
+
+    // Notify connected guests of their new seat index after team draw
+    for (let seat = 0; seat < this.seats.length; seat++) {
+      const occ = this.seats[seat];
+      if (occ && !occ.isAI && occ.clientId !== this.clientId) {
+        this._sendToGuest(occ.clientId, { type: "SEAT_ASSIGNED", seat });
+      }
+    }
+
+    const orderedNames = this.seats.map((s) => s?.name || "PLAYER");
+    this.gameState = createInitialGameState({
+      players: orderedNames,
+      format: this.format,
+      seed,
+      startingDealer: draw12.startingDealer,
+      draw12,
+    });
+    this._broadcastGameState();
+  }
+
   startGame() {
     if (!this.isHost) return;
     if (this.seats.some((s) => !s)) {
-      this.cb.onError(`Khassek ${this.seats.length} l3aba bash tbda l'matsh.`);
+      this.cb.onError(`Khassek ${this.seats.length} l3aba bash tbda l'tar7.`);
       return;
     }
-    const names = this.seats.map((s) => s.name);
-    this.gameState = createInitialGameState({
-      players: names,
-      format: this.format,
-      seed: Date.now() ^ Math.floor(Math.random() * 1e9),
-      startingDealer: 0,
-    });
-    this._broadcastGameState();
+    this._startMatchWithDraw12();
+  }
+
+  requestFinishDraw12() {
+    if (!this.isHost || !this.gameState || this.gameState.phase !== "DRAW_12") return;
+    if (finishDraw12(this.gameState)) {
+      this._broadcastGameState();
+    }
   }
 
   playCard(cardId) {
@@ -392,15 +423,7 @@ export class RoomManager {
 
   requestNewMatch() {
     if (!this.isHost) return;
-    this._clearAiTimer();
-    const names = this.seats.map((s) => s?.name || "PLAYER");
-    this.gameState = createInitialGameState({
-      players: names,
-      format: this.format,
-      seed: Date.now() ^ Math.floor(Math.random() * 1e9),
-      startingDealer: 0,
-    });
-    this._broadcastGameState();
+    this._startMatchWithDraw12();
   }
 
   // ==================== HOST MESSAGE HANDLER ====================
@@ -412,7 +435,7 @@ export class RoomManager {
       let seatIdx = this.seats.findIndex((s) => s && s.clientId === msg.clientId);
       if (seatIdx === -1) {
         if (this.gameState) {
-          this._sendToGuest(msg.clientId, { type: "ERROR", message: "L'matsh bda deja." });
+          this._sendToGuest(msg.clientId, { type: "ERROR", message: "L'tar7 bda deja." });
           return;
         }
         seatIdx = this.seats.findIndex((s) => s === null);

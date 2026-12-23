@@ -1020,10 +1020,11 @@ button.lobby-seat.is-ai:hover { opacity: 0.85; }
 .mcard {
   width: 90px;
   height: 135px;
-  border-radius: 9px;
-  background-color: #fff;
-  border: 1px solid #cfc3b0;
-  box-shadow: 0 4px 10px rgba(31, 26, 22, 0.22);
+  padding: 0;
+  border-radius: 8px;
+  background-color: transparent;
+  border: none;
+  box-shadow: 0 4px 10px rgba(31, 26, 22, 0.24);
   position: relative;
   user-select: none;
   overflow: hidden;
@@ -1035,7 +1036,8 @@ button.lobby-seat.is-ai:hover { opacity: 0.85; }
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: fill;
+  transform: scale(1.035);
   pointer-events: none;
 }
 
@@ -1167,9 +1169,9 @@ button.lobby-seat.is-ai:hover { opacity: 0.85; }
 }
 
 .mcard-back {
-  background: linear-gradient(145deg, #243e6b, #162847);
-  border-color: #f3e6d0;
-  padding: 3px;
+  background: transparent;
+  border: none;
+  padding: 0;
 }
 
 .mcard-back.is-compact {
@@ -1641,6 +1643,208 @@ button.lobby-seat.is-ai:hover { opacity: 0.85; }
 .calc-history-list { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
 .banner-win { background: var(--indigo); color: #fff; padding: 12px 16px; border-radius: 10px; margin-bottom: 12px; font-weight: 800; }
 .banner-limit { background: #f9dd81; color: #543203; padding: 10px 14px; border-radius: 10px; margin-bottom: 12px; font-weight: 800; font-size: 0.82rem; }
+
+/* ==================== DRAW 12 CEREMONY & GAME OVER BREAKDOWN ==================== */
+.draw12-stage {
+  width: 100%;
+  max-width: 520px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
+}
+
+.draw12-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.draw12-title {
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--indigo);
+  background: var(--team-a-soft);
+  border: 1.5px solid var(--indigo);
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.draw12-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.draw12-grid.is-1v1 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 280px;
+}
+
+.draw12-player {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 6px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.58);
+  border: 1.5px solid rgba(71, 49, 35, 0.18);
+  transition: border-color 180ms ease, background 180ms ease, transform 180ms ease;
+}
+
+.draw12-player.is-twelve-hit {
+  border-color: #c58716;
+  background: rgba(255, 244, 214, 0.92);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(197, 135, 22, 0.25);
+}
+
+.draw12-name {
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--ink);
+  text-align: center;
+  word-break: break-word;
+}
+
+.draw12-card-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 78px;
+}
+
+.draw12-card-slot .mcard {
+  width: 52px;
+  height: 78px;
+}
+
+.draw12-badge {
+  min-height: 15px;
+  font-size: 0.64rem;
+  font-weight: 800;
+  color: #8f5800;
+  text-align: center;
+}
+
+.gameover-breakdown {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.go-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.go-plus {
+  opacity: 0.55;
+  font-weight: 800;
+}
+
+.summary-row.is-winner-row {
+  border-color: var(--indigo);
+  background: var(--team-a-soft);
+}
+
+/* Laptop / desktop fit-to-screen: never scroll when 2 rows of cards are on the table */
+@media (min-width: 641px) {
+  .game-view {
+    height: calc(100dvh - 52px);
+    max-height: calc(100dvh - 52px);
+    min-height: 0;
+    overflow: hidden;
+    padding: 6px 12px 8px;
+  }
+  .table-arena {
+    min-height: 0;
+    height: 100%;
+    padding: 8px 14px;
+    gap: 4px;
+  }
+  .table-center {
+    min-height: 0;
+    gap: 4px;
+    padding: 2px;
+  }
+  .table-cards {
+    gap: 8px;
+    padding: 4px 6px;
+    min-height: 112px;
+  }
+  .seat-south {
+    gap: 4px;
+  }
+  .my-hand {
+    padding: 4px 16px 2px;
+    min-height: 0;
+  }
+}
+
+@media (min-width: 641px) and (max-height: 860px) {
+  .mcard {
+    width: 76px;
+    height: 114px;
+  }
+  .table-cards {
+    grid-template-columns: repeat(5, 76px);
+    gap: 6px;
+    min-height: 96px;
+  }
+  .table-slot-empty {
+    width: 76px;
+    height: 114px;
+  }
+  .token-scatter {
+    height: 50px;
+  }
+  .token-scatter.is-bank-scatter {
+    height: 56px;
+  }
+  .seat-north {
+    gap: 3px;
+  }
+}
+
+@media (min-width: 641px) and (max-height: 740px) {
+  .mcard {
+    width: 64px;
+    height: 96px;
+  }
+  .table-cards {
+    grid-template-columns: repeat(5, 64px);
+    gap: 5px;
+    min-height: 84px;
+  }
+  .table-slot-empty {
+    width: 64px;
+    height: 96px;
+  }
+  .my-hand .mcard {
+    margin-left: -20px;
+  }
+  .event-banner {
+    font-size: 0.72rem;
+    min-height: 16px;
+  }
+  .token-scatter {
+    height: 42px;
+  }
+}
 
 /* ==================== PHONE RESPONSIVE LAYOUT ==================== */
 @media (max-width: 860px) {

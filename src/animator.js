@@ -285,9 +285,13 @@ export function animateLeftoverCollect({
     showCallout("AKHER MAKLA!", `${collectorName} JME3 ${cards.length} WARA9AT`, "emerald");
     sound.playCollectCards();
 
-    const gatherMs = Math.round(320 * speedMult);
-    const sweepMs = Math.round(460 * speedMult);
-    const staggerMs = Math.round(55 * speedMult);
+    const gatherMs = Math.round(680 * speedMult);
+    const holdMs = Math.round(320 * speedMult);
+    const sweepMs = Math.round(920 * speedMult);
+    const staggerMs = Math.round(125 * speedMult);
+    const totalDur = gatherMs + holdMs + sweepMs;
+    const gatherOffset = gatherMs / totalDur;
+    const holdOffset = (gatherMs + holdMs) / totalDur;
 
     cards.forEach((card, idx) => {
       const r = prevCardRects.get(card.id);
@@ -297,8 +301,8 @@ export function animateLeftoverCollect({
       const el = createFlyingCardEl(card, startX, startY, "fx-capture-glow");
       layer.appendChild(el);
 
-      const midDx = tableCenter.x - startX + (idx - (cards.length - 1) / 2) * 6;
-      const midDy = tableCenter.y - startY - 8;
+      const midDx = tableCenter.x - startX + (idx - (cards.length - 1) / 2) * 8;
+      const midDy = tableCenter.y - startY - 10;
       const endDx = dest.x - startX;
       const endDy = dest.y - startY;
       const rot = (idx % 2 === 0 ? 1 : -1) * (5 + (idx % 3) * 3);
@@ -309,7 +313,12 @@ export function animateLeftoverCollect({
           {
             transform: `translate(calc(-50% + ${midDx}px), calc(-50% + ${midDy}px)) scale(1.06) rotate(${rot}deg)`,
             opacity: 1,
-            offset: 0.42,
+            offset: gatherOffset,
+          },
+          {
+            transform: `translate(calc(-50% + ${midDx}px), calc(-50% + ${midDy}px)) scale(1.06) rotate(${rot}deg)`,
+            opacity: 1,
+            offset: holdOffset,
           },
           {
             transform: `translate(calc(-50% + ${endDx}px), calc(-50% + ${endDy}px)) scale(0.45) rotate(${rot * 1.6}deg)`,
@@ -317,7 +326,7 @@ export function animateLeftoverCollect({
           },
         ],
         {
-          duration: gatherMs + sweepMs,
+          duration: totalDur,
           delay: idx * staggerMs,
           easing: "cubic-bezier(0.22, 1, 0.36, 1)",
           fill: "forwards",
@@ -326,6 +335,126 @@ export function animateLeftoverCollect({
       anim.onfinish = () => el.remove();
     });
   }, startDelay);
+}
+
+/**
+ * Animate the traditional Moroccan 12-draw ("Qer3a dial 12") on the felt table:
+ * Deals cards face-up one by one to each player until the 1st 12 (Dealer)
+ * and in 2v2 the 2nd 12 (Dealer's partner -> Team A) are found!
+ */
+export function runDraw12Animation({
+  tableContainer,
+  draw12,
+  speedMult = 1,
+  onComplete,
+}) {
+  let cancelled = false;
+  const timers = [];
+  const later = (fn, ms) => {
+    const id = setTimeout(() => {
+      if (!cancelled) fn();
+    }, ms);
+    timers.push(id);
+  };
+
+  const statusEl = tableContainer.querySelector("#draw12Status");
+  const resultEl = tableContainer.querySelector("#draw12Result");
+  const steps = draw12?.steps || [];
+  const is2v2 = draw12?.format === "2v2";
+
+  const showFinalSummary = () => {
+    if (statusEl) {
+      statusEl.textContent = is2v2
+        ? `LWZ3: ${draw12.firstDealerName} · SA7BO: ${draw12.partnerName}`
+        : `LWZ3: ${draw12.firstDealerName}`;
+    }
+    if (resultEl) {
+      resultEl.classList.add("is-visible");
+      resultEl.innerHTML = is2v2
+        ? `<strong>FRIQ A:</strong> ${draw12.teamANames.join(" & ")} &nbsp;·&nbsp; <strong>FRIQ B:</strong> ${draw12.teamBNames.join(" & ")}`
+        : `<strong>${draw12.firstDealerName}</strong> GHADI YWZ3 L'AWEL`;
+    }
+  };
+
+  const finishNow = () => {
+    cancelled = true;
+    timers.forEach(clearTimeout);
+    // Show final cards for winners
+    for (const step of steps) {
+      const slotEl = tableContainer.querySelector(`#draw12Slot-${step.origSlot}`);
+      if (!slotEl) continue;
+      const cardBox = slotEl.querySelector(".draw12-card-slot");
+      if (cardBox) cardBox.innerHTML = renderCardHTML(step.card, { compact: true });
+      if (step.isTwelve) {
+        slotEl.classList.add("is-twelve-hit");
+        const badge = slotEl.querySelector(".draw12-badge");
+        if (badge) {
+          badge.textContent = step.pickOrder === 1 ? "AWEL 12 · LWZ3" : "TANI 12 · FRIQ A";
+        }
+      }
+    }
+    showFinalSummary();
+    if (onComplete) onComplete();
+  };
+
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || !steps.length) {
+    finishNow();
+    return () => {};
+  }
+
+  const stepMs = Math.round(360 * speedMult);
+  let cursorMs = Math.round(280 * speedMult);
+
+  steps.forEach((step, idx) => {
+    const t = cursorMs;
+    later(() => {
+      const slotEl = tableContainer.querySelector(`#draw12Slot-${step.origSlot}`);
+      if (slotEl) {
+        const cardBox = slotEl.querySelector(".draw12-card-slot");
+        if (cardBox) {
+          cardBox.innerHTML = renderCardHTML(step.card, { compact: true });
+          const cEl = cardBox.querySelector(".mcard");
+          if (cEl) cEl.classList.add("is-dealt");
+        }
+        if (step.isTwelve) {
+          slotEl.classList.add("is-twelve-hit");
+          const badge = slotEl.querySelector(".draw12-badge");
+          if (badge) {
+            badge.textContent = step.pickOrder === 1 ? "AWEL 12 · LWZ3" : "TANI 12 · FRIQ A";
+          }
+          sound.playHbel();
+          showCallout(
+            step.pickOrder === 1 ? "AWEL 12!" : "TANI 12!",
+            step.pickOrder === 1
+              ? `${step.name} GHADI YWZ3`
+              : `${step.name} M3A ${draw12.firstDealerName} F'FRIQ A`,
+            "gold"
+          );
+        } else {
+          sound.playCountTick(idx + 1);
+        }
+      }
+      if (statusEl) {
+        statusEl.textContent = step.isTwelve
+          ? step.pickOrder === 1
+            ? `${step.name} JAB AWEL 12!`
+            : `${step.name} JAB TANI 12!`
+          : `${step.name}: ${step.card.rank}`;
+      }
+    }, t);
+
+    cursorMs += step.isTwelve ? Math.round(950 * speedMult) : stepMs;
+  });
+
+  later(() => {
+    showFinalSummary();
+  }, cursorMs + Math.round(200 * speedMult));
+
+  later(() => {
+    if (onComplete) onComplete();
+  }, cursorMs + Math.round(1750 * speedMult));
+
+  return finishNow;
 }
 
 /**

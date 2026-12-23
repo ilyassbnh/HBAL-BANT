@@ -7,6 +7,7 @@ import { initCalculator } from "./calculator.js";
 import {
   animatePlayMove,
   animateLeftoverCollect,
+  runDraw12Animation,
   showCallout,
   runMaklaCountAnimation,
   animateTokenTransfer,
@@ -31,8 +32,11 @@ const appState = {
   lastSoundSeq: 0,
   lastAnimKey: null,
   lastRoundKey: null,
+  lastDraw12Key: null,
+  cancelDraw12Anim: null,
   lastDealSummaryKey: null,
   cancelMaklaAnim: null,
+  autoNextDealTimer: null,
   speed: "normal",
   domKeys: {},
   tableSlots: new Array(10).fill(null),
@@ -121,7 +125,7 @@ function triggerEventSound(game) {
 }
 
 function triggerEventAnimation(prevGame, game, mySeat, prevCardRects = new Map()) {
-  if (!game || !game.lastEvent) return;
+  if (!game || game.phase === "DRAW_12" || !game.lastEvent) return;
   const ev = game.lastEvent;
   const speedMult = appState.speed === "fast" ? 0.6 : 1;
 
@@ -131,13 +135,18 @@ function triggerEventAnimation(prevGame, game, mySeat, prevCardRects = new Map()
     appState.lastRoundKey = roundKey;
     const dealerName = game.players[game.dealerSeat]?.name || "LWZ3";
     const totalRounds = game.totalRounds || 3;
+    const isLastRound = game.roundIndex === totalRounds - 1;
     const cardsInRound = game.roundDealCounts
       ? game.roundDealCounts[game.roundIndex]
       : game.roundIndex === 0
       ? 4
       : 3;
     sound.playDealRound(cardsInRound);
-    showCallout(`JAWLA ${game.roundIndex + 1} MN ${totalRounds}`, `${cardsInRound} WARA9AT · LWZ3: ${dealerName}`, "emerald");
+    showCallout(
+      isLastRound ? "TAR7 L9A3A" : `JAWLA ${game.roundIndex + 1} MN ${totalRounds}`,
+      `${cardsInRound} WARA9AT · LWZ3: ${dealerName}`,
+      isLastRound ? "gold" : "emerald"
+    );
     // Stagger hand card entrance
     const handCards = document.querySelectorAll("#myHand .mcard");
     handCards.forEach((el, idx) => {
@@ -259,10 +268,11 @@ function getEventBannerText(game) {
   if (ev.type === "ROUND_DEALT") {
     const dealer = game.players[ev.dealerSeat]?.name || "LWZ3";
     const totalRounds = game.totalRounds || 3;
+    const roundTitle = ev.round === totalRounds ? "TAR7 L9A3A" : `JAWLA ${ev.round}/${totalRounds}`;
     const bonuses = ev.bonuses?.length
       ? ` · ${ev.bonuses.map((b) => `${game.players[b.seat].name} (${b.label})`).join(", ")}`
       : "";
-    return `JAWLA ${ev.round}/${totalRounds} — WZ3HA ${dealer}${bonuses}`;
+    return `${roundTitle} — WZ3HA ${dealer}${bonuses}`;
   }
   if (ev.type === "PLAY") {
     const actor = game.players[ev.seat]?.name || "L3AB";
@@ -324,8 +334,8 @@ function renderWaitingRoom() {
   const waitSub = $("#waitSub");
   if (waitSub) {
     waitSub.textContent = is1v1
-      ? "Matsh 1v1. Bark 3la blasa khawya bach tbdl blastek."
-      : "Friq A (Lfo9 o Lta7t) ded Friq B (Lisr o Limn). Ila knto 3 s7ab, t9dro tzido Bot f'blasa 4.";
+      ? "Tar7 1v1. Bark 3la blasa khawya bach tbdl blastek."
+      : "Qer3a dial 12 kat7ded l'fari9 o lwz3 mlli kaybda l'tar7. Ila knto 3 s7ab, t9dro tzido Bot f'blasa 4.";
   }
 
   const seatLabels = is1v1
@@ -427,8 +437,8 @@ function renderWaitingRoom() {
       filledCount < maxPlayers
         ? `BA9I ${maxPlayers - filledCount} L3ABA...`
         : is1v1
-        ? "BDA L'MATSH 1V1"
-        : "BDA L'MATSH 2V2";
+        ? "BDA L'TAR7 1V1"
+        : "BDA L'TAR7 2V2";
   } else {
     startBtn.style.display = "none";
   }
@@ -453,10 +463,18 @@ function renderGameTable() {
   // Center meta strip (minimalist Darija)
   const dealerName = g.players[g.dealerSeat]?.name || "";
   const turnName = g.players[g.currentSeat]?.name || "";
-  $("#metaDeal").textContent = `J${g.roundIndex + 1}/${totalRounds}`;
-  $("#metaDealer").textContent = `D: ${dealerName}`;
+  const isLastRound = g.roundIndex === totalRounds - 1;
+  $("#metaDeal").textContent =
+    g.phase === "DRAW_12"
+      ? "QER3A 12"
+      : isLastRound
+      ? "TAR7 L9A3A"
+      : `J${g.roundIndex + 1}/${totalRounds}`;
+  $("#metaDealer").textContent = g.phase === "DRAW_12" ? "QER3A" : `D: ${dealerName}`;
   $("#metaTurn").textContent =
-    g.phase === "PLAYING"
+    g.phase === "DRAW_12"
+      ? "TWZI3 12"
+      : g.phase === "PLAYING"
       ? isMyTurn
         ? "DOWREK"
         : turnName
@@ -683,9 +701,71 @@ function renderGameTable() {
     hoveredCard ? getCapturePreview(g.table, hoveredCard).map((c) => c.id) : []
   );
 
-  // Table felt cards (or Separate-Side Face-Up Makla Counting Zones during DEAL_SUMMARY)
+  // Table felt cards (or 12-Draw Ceremony / Makla Counting Zones)
   const tableEl = $("#tableCards");
-  if (g.phase === "DEAL_SUMMARY" && g.dealSummary) {
+  if (g.phase === "DRAW_12" && g.draw12) {
+    const d12 = g.draw12;
+    const drawKey = `${d12.firstDealerName}-${d12.steps?.length || 0}`;
+    if (appState.lastDraw12Key !== drawKey) {
+      appState.lastDraw12Key = drawKey;
+      if (appState.cancelDraw12Anim) {
+        appState.cancelDraw12Anim();
+        appState.cancelDraw12Anim = null;
+      }
+
+      // Unique original slots in dealing order
+      const slotMap = new Map();
+      for (const st of d12.steps || []) {
+        if (!slotMap.has(st.origSlot)) slotMap.set(st.origSlot, st.name);
+      }
+      const slotsHTML = [...slotMap.entries()]
+        .sort((a, b) => a[0] - b[0])
+        .map(
+          ([origSlot, name]) => `
+            <div class="draw12-player" id="draw12Slot-${origSlot}">
+              <span class="draw12-name">${name}</span>
+              <div class="draw12-card-slot">${renderCardBackHTML({ compact: true })}</div>
+              <span class="draw12-badge"></span>
+            </div>
+          `
+        )
+        .join("");
+
+      tableEl.classList.add("is-counting");
+      tableEl.innerHTML = `
+        <div class="draw12-stage">
+          <div class="draw12-head">
+            <span class="draw12-title">QER3A DIAL 12</span>
+            <span id="draw12Status" class="makla-phase">KAYWZ3 L'WARA9 BACH YBAN 12...</span>
+            ${appState.isHost ? `<button class="btn btn-ghost" id="skipDraw12Btn">FAWT</button>` : ""}
+          </div>
+          <div class="draw12-grid ${is1v1 ? "is-1v1" : ""}">${slotsHTML}</div>
+          <div id="draw12Result" class="deck-pass-banner"></div>
+        </div>
+      `;
+
+      const finishDraw = () => {
+        appState.lastDraw12Key = null;
+        appState.cancelDraw12Anim = null;
+        if (appState.isHost) {
+          room.requestFinishDraw12();
+        }
+      };
+
+      const cancelFn = runDraw12Animation({
+        tableContainer: tableEl,
+        draw12: d12,
+        speedMult: appState.speed === "fast" ? 0.6 : 1,
+        onComplete: finishDraw,
+      });
+      appState.cancelDraw12Anim = cancelFn;
+
+      tableEl.querySelector("#skipDraw12Btn")?.addEventListener("click", () => {
+        cancelFn();
+      });
+    }
+  } else if (g.phase === "DEAL_SUMMARY" && g.dealSummary) {
+    appState.lastDraw12Key = null;
     const ds = g.dealSummary;
     const summaryKey = `${ds.dealNumber}`;
     const nextDealerSeat = (ds.dealerSeat + 1) % g.playerCount;
@@ -706,6 +786,10 @@ function renderGameTable() {
       if (appState.cancelMaklaAnim) {
         appState.cancelMaklaAnim();
         appState.cancelMaklaAnim = null;
+      }
+      if (appState.autoNextDealTimer) {
+        clearTimeout(appState.autoNextDealTimer);
+        appState.autoNextDealTimer = null;
       }
 
       const renderPileRow = (prefix) =>
@@ -761,17 +845,34 @@ function renderGameTable() {
 
       const nextBtn = tableEl.querySelector("#nextDealBtn");
       const skipBtn = tableEl.querySelector("#skipCountBtn");
+      const triggerNextDeal = () => {
+        if (appState.autoNextDealTimer) {
+          clearTimeout(appState.autoNextDealTimer);
+          appState.autoNextDealTimer = null;
+        }
+        appState.lastDealSummaryKey = null;
+        tableEl.classList.remove("is-counting");
+        room.requestNextDeal();
+      };
       const enableNext = () => {
         if (nextBtn) {
           nextBtn.disabled = false;
-          nextBtn.textContent = `BDA TWZI3A ${ds.dealNumber + 1}`;
+          nextBtn.textContent = `TWZI3A ${ds.dealNumber + 1}...`;
         }
         if (skipBtn) skipBtn.style.display = "none";
+        if (appState.isHost && !appState.autoNextDealTimer) {
+          appState.autoNextDealTimer = setTimeout(() => {
+            appState.autoNextDealTimer = null;
+            if (appState.game && appState.game.phase === "DEAL_SUMMARY") {
+              triggerNextDeal();
+            }
+          }, 1200);
+        }
       };
 
       const leftoverEv = (g.lastEvent?.events || []).find((e) => e.type === "LEFTOVER_COLLECT");
       const leftoverDelayMs = leftoverEv?.cards?.length
-        ? (g.lastEvent?.didCapture ? 950 : 420) + 780 + leftoverEv.cards.length * 55
+        ? (g.lastEvent?.didCapture ? 950 : 420) + 1950 + leftoverEv.cards.length * 125
         : 0;
 
       const finishAnim = runMaklaCountAnimation({
@@ -791,13 +892,14 @@ function renderGameTable() {
       appState.cancelMaklaAnim = finishAnim;
 
       skipBtn.addEventListener("click", () => finishAnim());
-      nextBtn.addEventListener("click", () => {
-        appState.lastDealSummaryKey = null;
-        tableEl.classList.remove("is-counting");
-        room.requestNextDeal();
-      });
+      nextBtn.addEventListener("click", triggerNextDeal);
     }
   } else {
+    appState.lastDraw12Key = null;
+    if (appState.autoNextDealTimer) {
+      clearTimeout(appState.autoNextDealTimer);
+      appState.autoNextDealTimer = null;
+    }
     tableEl.classList.remove("is-counting");
     if (g.table.length === 0) {
       appState.tableSlots.fill(null);
@@ -913,23 +1015,43 @@ function renderGameTable() {
     setIfChanged("#gameHistoryList", histEl, histHTML);
   }
 
-  // Game Over Overlay (Deal Summary now runs directly on the felt table!)
+  // Game Over Overlay (Winner: Defa3 Kbir + Defa3 Sghir; Loser: Defa3 + remaining stones & sticks)
   const overlay = $("#tableOverlay");
   if (g.phase === "GAME_OVER" && g.winnerTeam !== null) {
     appState.lastDealSummaryKey = null;
     const winTeam = g.teams[g.winnerTeam];
+    const loseTeam = g.teams[g.winnerTeam === 0 ? 1 : 0];
+
+    const renderTeamFinalBreakdown = (team, isWinner) => {
+      if (isWinner) {
+        return `<span class="go-chip">${ICONS.kbir} DEFA3 KBIR</span><span class="go-plus">+</span><span class="go-chip">${ICONS.sghir} DEFA3 SGHIR</span>`;
+      }
+      const parts = [];
+      if (team.defa3Kbir > 0) parts.push(`<span class="go-chip">${ICONS.kbir} DEFA3 KBIR</span>`);
+      if (team.defa3Sghir > 0) parts.push(`<span class="go-chip">${ICONS.sghir} DEFA3 SGHIR</span>`);
+      if (team.hbel > 0) parts.push(`<span class="go-chip">${ICONS.hbel} ${team.hbel} 7BEL</span>`);
+      if (team.bount > 0) parts.push(`<span class="go-chip">${ICONS.bount} ${team.bount} BOUNT</span>`);
+      return parts.length ? parts.join(`<span class="go-plus">·</span>`) : `<span class="go-chip">0</span>`;
+    };
+
     overlay.style.display = "flex";
     overlay.innerHTML = `
       <div class="modal-card is-win">
-        <h3>${winTeam.name} RBE7 L'MATSH!</h3>
-        <p class="modal-sub">2 DEFA3AT F'L'BANKA (DEFA3 SGHIR + DEFA3 KBIR)</p>
+        <h3>${winTeam.name} RBE7 L'TAR7!</h3>
+        <p class="modal-sub">DEFA3 KBIR + DEFA3 SGHIR</p>
         <div class="summary-grid">
-          <div class="summary-row"><span>${g.teams[0].name}</span><strong>${g.teams[0].totalPoints} NO9TA</strong></div>
-          <div class="summary-row"><span>${g.teams[1].name}</span><strong>${g.teams[1].totalPoints} NO9TA</strong></div>
+          <div class="summary-row is-winner-row">
+            <span>${winTeam.name}</span>
+            <strong class="gameover-breakdown">${renderTeamFinalBreakdown(winTeam, true)}</strong>
+          </div>
+          <div class="summary-row">
+            <span>${loseTeam.name}</span>
+            <strong class="gameover-breakdown">${renderTeamFinalBreakdown(loseTeam, false)}</strong>
+          </div>
         </div>
         <div class="modal-actions">
-          ${appState.isHost ? `<button class="btn btn-primary" id="newMatchBtn">MATSH JDID</button>` : `<span class="muted">TSENA SA7EB L'BIT YBDA MATSH JDID...</span>`}
-          <button class="btn btn-ghost" id="leaveAfterWinBtn">KHROJ</button>
+          ${appState.isHost ? `<button class="btn btn-primary" id="newMatchBtn">TAR7 JDID</button>` : `<span class="muted">TSENA SA7EB L'BIT YBDA TAR7 JDID...</span>`}
+          <button class="btn btn-ghost" id="leaveAfterWinBtn">BARAKA</button>
         </div>
       </div>
     `;
@@ -958,10 +1080,25 @@ function updateTablePreviewOnly() {
 }
 
 function leaveRoom() {
+  if (appState.autoNextDealTimer) {
+    clearTimeout(appState.autoNextDealTimer);
+    appState.autoNextDealTimer = null;
+  }
+  if (appState.cancelDraw12Anim) {
+    appState.cancelDraw12Anim();
+    appState.cancelDraw12Anim = null;
+  }
+  if (appState.cancelMaklaAnim) {
+    appState.cancelMaklaAnim();
+    appState.cancelMaklaAnim = null;
+  }
   room.destroy();
   appState.view = "LOBBY";
   appState.roomCode = null;
   appState.game = null;
+  appState.lastDraw12Key = null;
+  appState.lastDealSummaryKey = null;
+  appState.lastRoundKey = null;
   appState.seats = [null, null, null, null];
   appState.mySeat = null;
   appState.statusMsg = "";

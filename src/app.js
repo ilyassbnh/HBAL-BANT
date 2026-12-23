@@ -701,7 +701,7 @@ function renderGameTable() {
     hoveredCard ? getCapturePreview(g.table, hoveredCard).map((c) => c.id) : []
   );
 
-  // Table felt cards (or 12-Draw Ceremony / Makla Counting Zones)
+  // Table felt cards (or visual 12-Draw in front of every player / Makla Counting Zones)
   const tableEl = $("#tableCards");
   if (g.phase === "DRAW_12" && g.draw12) {
     const d12 = g.draw12;
@@ -713,34 +713,44 @@ function renderGameTable() {
         appState.cancelDraw12Anim = null;
       }
 
-      // Unique original slots in dealing order
-      const slotMap = new Map();
-      for (const st of d12.steps || []) {
-        if (!slotMap.has(st.origSlot)) slotMap.set(st.origSlot, st.name);
-      }
-      const slotsHTML = [...slotMap.entries()]
-        .sort((a, b) => a[0] - b[0])
+      const deckLayers = [0, 1, 2, 3]
         .map(
-          ([origSlot, name]) => `
-            <div class="draw12-player" id="draw12Slot-${origSlot}">
-              <span class="draw12-name">${name}</span>
-              <div class="draw12-card-slot">${renderCardBackHTML({ compact: true })}</div>
-              <span class="draw12-badge"></span>
-            </div>
-          `
+          (i) =>
+            `<div class="neat-deck-layer" style="transform:translate(${-i * 1.4}px, ${-i * 1.8}px);">${renderCardBackHTML({ compact: true })}</div>`
         )
         .join("");
 
       tableEl.classList.add("is-counting");
       tableEl.innerHTML = `
-        <div class="draw12-stage">
-          <div class="draw12-head">
-            <span class="draw12-title">QER3A DIAL 12</span>
-            <span id="draw12Status" class="makla-phase">KAYWZ3 L'WARA9 BACH YBAN 12...</span>
-            ${appState.isHost ? `<button class="btn btn-ghost" id="skipDraw12Btn">FAWT</button>` : ""}
+        <div class="draw12-arena ${is1v1 ? "is-1v1" : ""}">
+          <div class="draw12-spot is-north" id="draw12Spot-2">
+            <div class="draw12-spot-stack"></div>
+            <span class="draw12-spot-badge"></span>
           </div>
-          <div class="draw12-grid ${is1v1 ? "is-1v1" : ""}">${slotsHTML}</div>
-          <div id="draw12Result" class="deck-pass-banner"></div>
+          ${
+            is1v1
+              ? ""
+              : `<div class="draw12-spot is-west" id="draw12Spot-3">
+                   <div class="draw12-spot-stack"></div>
+                   <span class="draw12-spot-badge"></span>
+                 </div>`
+          }
+          <div class="draw12-center">
+            <div class="draw12-deck" id="draw12Deck">${deckLayers}</div>
+            ${appState.isHost ? `<button class="btn btn-ghost draw12-skip" id="skipDraw12Btn">FAWT</button>` : ""}
+          </div>
+          ${
+            is1v1
+              ? ""
+              : `<div class="draw12-spot is-east" id="draw12Spot-1">
+                   <div class="draw12-spot-stack"></div>
+                   <span class="draw12-spot-badge"></span>
+                 </div>`
+          }
+          <div class="draw12-spot is-south" id="draw12Spot-0">
+            <div class="draw12-spot-stack"></div>
+            <span class="draw12-spot-badge"></span>
+          </div>
         </div>
       `;
 
@@ -755,6 +765,8 @@ function renderGameTable() {
       const cancelFn = runDraw12Animation({
         tableContainer: tableEl,
         draw12: d12,
+        mySeat: southSeat,
+        playerCount: g.playerCount,
         speedMult: appState.speed === "fast" ? 0.6 : 1,
         onComplete: finishDraw,
       });

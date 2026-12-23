@@ -1644,95 +1644,94 @@ button.lobby-seat.is-ai:hover { opacity: 0.85; }
 .banner-win { background: var(--indigo); color: #fff; padding: 12px 16px; border-radius: 10px; margin-bottom: 12px; font-weight: 800; }
 .banner-limit { background: #f9dd81; color: #543203; padding: 10px 14px; border-radius: 10px; margin-bottom: 12px; font-weight: 800; font-size: 0.82rem; }
 
-/* ==================== DRAW 12 CEREMONY & GAME OVER BREAKDOWN ==================== */
-.draw12-stage {
+/* ==================== VISUAL DRAW 12 ARENA & GAME OVER BREAKDOWN ==================== */
+.draw12-arena {
   width: 100%;
-  max-width: 520px;
-  display: flex;
-  flex-direction: column;
+  max-width: 440px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  grid-template-rows: auto auto auto;
   align-items: center;
-  gap: 10px;
+  justify-items: center;
+  gap: 10px 18px;
   padding: 6px;
 }
 
-.draw12-head {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  flex-wrap: wrap;
+.draw12-arena.is-1v1 {
+  grid-template-columns: 1fr;
+  max-width: 220px;
 }
 
-.draw12-title {
-  font-family: var(--font-display);
-  font-size: 0.92rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  color: var(--indigo);
-  background: var(--team-a-soft);
-  border: 1.5px solid var(--indigo);
+.draw12-spot.is-north { grid-column: 2; grid-row: 1; }
+.draw12-spot.is-west  { grid-column: 1; grid-row: 2; justify-self: start; }
+.draw12-center        { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.draw12-spot.is-east  { grid-column: 3; grid-row: 2; justify-self: end; }
+.draw12-spot.is-south { grid-column: 2; grid-row: 3; }
+
+.draw12-arena.is-1v1 .draw12-spot.is-north { grid-column: 1; grid-row: 1; }
+.draw12-arena.is-1v1 .draw12-center        { grid-column: 1; grid-row: 2; }
+.draw12-arena.is-1v1 .draw12-spot.is-south { grid-column: 1; grid-row: 3; }
+
+.draw12-deck {
+  position: relative;
+  width: 44px;
+  height: 66px;
+}
+
+.draw12-deck .mcard {
+  width: 44px;
+  height: 66px;
+}
+
+.draw12-skip {
+  font-size: 0.66rem;
   padding: 3px 10px;
-  border-radius: 999px;
+  color: var(--ink);
+  border-color: rgba(71, 49, 35, 0.25);
 }
 
-.draw12-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  width: 100%;
-}
-
-.draw12-grid.is-1v1 {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  max-width: 280px;
-}
-
-.draw12-player {
+.draw12-spot {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
-  padding: 8px 6px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.58);
-  border: 1.5px solid rgba(71, 49, 35, 0.18);
-  transition: border-color 180ms ease, background 180ms ease, transform 180ms ease;
+  gap: 3px;
 }
 
-.draw12-player.is-twelve-hit {
+.draw12-spot-stack {
+  position: relative;
+  width: 58px;
+  height: 87px;
+  border-radius: 8px;
+  border: 1.5px dashed rgba(71, 49, 35, 0.2);
+}
+
+.draw12-spot.is-twelve-hit .draw12-spot-stack {
   border-color: #c58716;
-  background: rgba(255, 244, 214, 0.92);
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(197, 135, 22, 0.25);
+  box-shadow: 0 0 0 3px rgba(234, 181, 56, 0.55), 0 8px 18px rgba(197, 135, 22, 0.35);
 }
 
-.draw12-name {
+.draw12-landed-card {
+  position: absolute;
+  inset: 0;
+}
+
+.draw12-landed-card .mcard {
+  width: 58px;
+  height: 87px;
+}
+
+.draw12-landed-card.is-twelve-card .mcard {
+  outline: 2.5px solid #eab538;
+  outline-offset: 1px;
+}
+
+.draw12-spot-badge {
+  min-height: 16px;
   font-family: var(--font-display);
-  font-size: 0.74rem;
-  font-weight: 800;
-  color: var(--ink);
-  text-align: center;
-  word-break: break-word;
-}
-
-.draw12-card-slot {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 78px;
-}
-
-.draw12-card-slot .mcard {
-  width: 52px;
-  height: 78px;
-}
-
-.draw12-badge {
-  min-height: 15px;
-  font-size: 0.64rem;
+  font-size: 0.68rem;
   font-weight: 800;
   color: #8f5800;
-  text-align: center;
+  letter-spacing: 0.04em;
 }
 
 .gameover-breakdown {

@@ -338,13 +338,15 @@ export function animateLeftoverCollect({
 }
 
 /**
- * Animate the traditional Moroccan 12-draw ("Qer3a dial 12") on the felt table:
- * Deals cards face-up one by one to each player until the 1st 12 (Dealer)
- * and in 2v2 the 2nd 12 (Dealer's partner -> Team A) are found!
+ * Purely visual Moroccan 12-draw ("Qer3a dial 12") on the felt table:
+ * Deals cards face-up from the center deck directly in front of each player's seat
+ * (South=0, East=1, North=2, West=3). No readable text — just flying cards & gold 12 highlights!
  */
 export function runDraw12Animation({
   tableContainer,
   draw12,
+  mySeat = 0,
+  playerCount = 4,
   speedMult = 1,
   onComplete,
 }) {
@@ -357,43 +359,75 @@ export function runDraw12Animation({
     timers.push(id);
   };
 
-  const statusEl = tableContainer.querySelector("#draw12Status");
-  const resultEl = tableContainer.querySelector("#draw12Result");
+  const layer = getFxLayer();
+  const deckEl = tableContainer.querySelector("#draw12Deck");
   const steps = draw12?.steps || [];
-  const is2v2 = draw12?.format === "2v2";
+  const orderedSlots = draw12?.orderedSlots || [];
 
-  const showFinalSummary = () => {
-    if (statusEl) {
-      statusEl.textContent = is2v2
-        ? `LWZ3: ${draw12.firstDealerName} · SA7BO: ${draw12.partnerName}`
-        : `LWZ3: ${draw12.firstDealerName}`;
+  const relPosForOrigSlot = (origSlot) => {
+    const newSeat = orderedSlots.indexOf(origSlot);
+    const seat = newSeat !== -1 ? newSeat : origSlot;
+    if (playerCount === 2) return seat === (mySeat ?? 0) ? 0 : 2;
+    return (seat - (mySeat ?? 0) + 4) % 4;
+  };
+
+  const landCardOnSpot = (relPos, card, isTwelve, pickOrder, idx) => {
+    const spotEl = tableContainer.querySelector(`#draw12Spot-${relPos}`);
+    if (!spotEl) return;
+    const stack = spotEl.querySelector(".draw12-spot-stack");
+    if (stack) {
+      const rot = isTwelve ? 0 : ((idx * 9) % 15) - 7;
+      const cardWrap = document.createElement("div");
+      cardWrap.className = `draw12-landed-card ${isTwelve ? "is-twelve-card" : ""}`;
+      cardWrap.style.transform = `rotate(${rot}deg)`;
+      cardWrap.innerHTML = renderCardHTML(card, { compact: true });
+      stack.appendChild(cardWrap);
+      while (stack.children.length > 3) {
+        stack.removeChild(stack.firstChild);
+      }
     }
-    if (resultEl) {
-      resultEl.classList.add("is-visible");
-      resultEl.innerHTML = is2v2
-        ? `<strong>FRIQ A:</strong> ${draw12.teamANames.join(" & ")} &nbsp;·&nbsp; <strong>FRIQ B:</strong> ${draw12.teamBNames.join(" & ")}`
-        : `<strong>${draw12.firstDealerName}</strong> GHADI YWZ3 L'AWEL`;
+    if (isTwelve) {
+      spotEl.classList.add("is-twelve-hit");
+      const badge = spotEl.querySelector(".draw12-spot-badge");
+      if (badge) {
+        badge.textContent = pickOrder === 1 ? "12 · D" : "12";
+      }
     }
+  };
+
+  const flyFromDeckToSpot = (relPos, card, isTwelve) => {
+    const spotEl = tableContainer.querySelector(`#draw12Spot-${relPos}`);
+    if (!deckEl || !spotEl) return;
+    const from = getCenterRect(deckEl);
+    const to = getCenterRect(spotEl);
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+
+    const el = document.createElement("div");
+    el.className = `fx-card fx-faceup-fly ${isTwelve ? "fx-special-faceup" : ""}`;
+    el.innerHTML = renderCardHTML(card, { compact: true });
+    el.style.left = `${from.x}px`;
+    el.style.top = `${from.y}px`;
+    layer.appendChild(el);
+
+    const anim = el.animate(
+      [
+        { transform: "translate(-50%, -50%) scale(0.72) rotate(-10deg)", opacity: 0.85 },
+        { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1) rotate(0deg)`, opacity: 1 },
+      ],
+      { duration: Math.round(240 * speedMult), easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" }
+    );
+    anim.onfinish = () => el.remove();
   };
 
   const finishNow = () => {
     cancelled = true;
     timers.forEach(clearTimeout);
-    // Show final cards for winners
-    for (const step of steps) {
-      const slotEl = tableContainer.querySelector(`#draw12Slot-${step.origSlot}`);
-      if (!slotEl) continue;
-      const cardBox = slotEl.querySelector(".draw12-card-slot");
-      if (cardBox) cardBox.innerHTML = renderCardHTML(step.card, { compact: true });
+    steps.forEach((step, idx) => {
       if (step.isTwelve) {
-        slotEl.classList.add("is-twelve-hit");
-        const badge = slotEl.querySelector(".draw12-badge");
-        if (badge) {
-          badge.textContent = step.pickOrder === 1 ? "AWEL 12 · LWZ3" : "TANI 12 · FRIQ A";
-        }
+        landCardOnSpot(relPosForOrigSlot(step.origSlot), step.card, true, step.pickOrder, idx);
       }
-    }
-    showFinalSummary();
+    });
     if (onComplete) onComplete();
   };
 
@@ -402,57 +436,30 @@ export function runDraw12Animation({
     return () => {};
   }
 
-  const stepMs = Math.round(360 * speedMult);
-  let cursorMs = Math.round(280 * speedMult);
+  const stepMs = Math.round(320 * speedMult);
+  let cursorMs = Math.round(260 * speedMult);
 
   steps.forEach((step, idx) => {
     const t = cursorMs;
+    const relPos = relPosForOrigSlot(step.origSlot);
     later(() => {
-      const slotEl = tableContainer.querySelector(`#draw12Slot-${step.origSlot}`);
-      if (slotEl) {
-        const cardBox = slotEl.querySelector(".draw12-card-slot");
-        if (cardBox) {
-          cardBox.innerHTML = renderCardHTML(step.card, { compact: true });
-          const cEl = cardBox.querySelector(".mcard");
-          if (cEl) cEl.classList.add("is-dealt");
-        }
+      flyFromDeckToSpot(relPos, step.card, step.isTwelve);
+      later(() => {
+        landCardOnSpot(relPos, step.card, step.isTwelve, step.pickOrder, idx);
         if (step.isTwelve) {
-          slotEl.classList.add("is-twelve-hit");
-          const badge = slotEl.querySelector(".draw12-badge");
-          if (badge) {
-            badge.textContent = step.pickOrder === 1 ? "AWEL 12 · LWZ3" : "TANI 12 · FRIQ A";
-          }
           sound.playHbel();
-          showCallout(
-            step.pickOrder === 1 ? "AWEL 12!" : "TANI 12!",
-            step.pickOrder === 1
-              ? `${step.name} GHADI YWZ3`
-              : `${step.name} M3A ${draw12.firstDealerName} F'FRIQ A`,
-            "gold"
-          );
         } else {
           sound.playCountTick(idx + 1);
         }
-      }
-      if (statusEl) {
-        statusEl.textContent = step.isTwelve
-          ? step.pickOrder === 1
-            ? `${step.name} JAB AWEL 12!`
-            : `${step.name} JAB TANI 12!`
-          : `${step.name}: ${step.card.rank}`;
-      }
+      }, Math.round(210 * speedMult));
     }, t);
 
-    cursorMs += step.isTwelve ? Math.round(950 * speedMult) : stepMs;
+    cursorMs += step.isTwelve ? Math.round(920 * speedMult) : stepMs;
   });
 
   later(() => {
-    showFinalSummary();
-  }, cursorMs + Math.round(200 * speedMult));
-
-  later(() => {
     if (onComplete) onComplete();
-  }, cursorMs + Math.round(1750 * speedMult));
+  }, cursorMs + Math.round(1350 * speedMult));
 
   return finishNow;
 }

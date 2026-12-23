@@ -7,6 +7,7 @@ import { initCalculator } from "./calculator.js";
 import {
   animatePlayMove,
   animateLeftoverCollect,
+  animateDealRound,
   runDraw12Animation,
   showCallout,
   runMaklaCountAnimation,
@@ -148,11 +149,14 @@ function triggerEventAnimation(prevGame, game, mySeat, prevCardRects = new Map()
       `${cardsInRound} WARA9AT · LWZ3: ${dealerName}`,
       isLastRound ? "gold" : "emerald"
     );
-    // Stagger hand card entrance
-    const handCards = document.querySelectorAll("#myHand .mcard");
-    handCards.forEach((el, idx) => {
-      el.classList.add("is-dealt");
-      el.style.animationDelay = `${idx * 55}ms`;
+    const dealerRelPos = getRelativePos(game.dealerSeat, mySeat, game.playerCount);
+    const dealDelayMs = ev.type === "PLAY" ? (ev.didCapture ? 850 : 380) : 0;
+    animateDealRound({
+      dealerRelPos,
+      playerCount: game.playerCount,
+      cardsPerPlayer: cardsInRound,
+      delayMs: dealDelayMs,
+      speedMult,
     });
   }
 

@@ -405,6 +405,100 @@ export function animateLeftoverCollect({
 }
 
 /**
+ * Visually deal cards one-by-one from the dealer's deck to every player's seat
+ * around the table (just like the 12-decider), revealing your own hand cards as they arrive!
+ */
+export function animateDealRound({
+  dealerRelPos = 0,
+  playerCount = 4,
+  cardsPerPlayer = 4,
+  delayMs = 0,
+  speedMult = 1,
+}) {
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+
+  const myHandCards = Array.from(document.querySelectorAll("#myHand .mcard"));
+  const stepMs = Math.round(80 * speedMult);
+  const flightMs = Math.round(240 * speedMult);
+  const startDelay = Math.round(delayMs * speedMult);
+
+  // Build dealing order: round-robin starting after dealer, ending on dealer
+  const order = [];
+  for (let c = 0; c < cardsPerPlayer; c++) {
+    for (let offset = 1; offset <= playerCount; offset++) {
+      const targetRelPos =
+        playerCount === 2
+          ? offset === 1
+            ? dealerRelPos === 0
+              ? 2
+              : 0
+            : dealerRelPos
+          : (dealerRelPos + offset) % 4;
+      order.push({ targetRelPos, cardIdx: c });
+    }
+  }
+
+  // Hide South's newly dealt hand cards until each flying card arrives in hand
+  myHandCards.forEach((el) => {
+    el.style.opacity = "0";
+  });
+
+  setTimeout(() => {
+    const layer = getFxLayer();
+    const deckEl = document.querySelector("#dealerDeck");
+    const dealerFallback = document.querySelector(SEAT_SELECTORS[dealerRelPos] || "#tableCards");
+    const from = getCenterRect(deckEl || dealerFallback);
+
+    order.forEach(({ targetRelPos, cardIdx }, idx) => {
+      const t = idx * stepMs;
+      setTimeout(() => {
+        const destEl =
+          targetRelPos === 0
+            ? myHandCards[cardIdx] || document.querySelector("#myHand")
+            : document.querySelector(SEAT_SELECTORS[targetRelPos] || "#tableCards");
+        const to = getCenterRect(destEl);
+        const dx = to.x - from.x;
+        const dy = to.y - from.y;
+        const endRot = targetRelPos === 1 ? -90 : targetRelPos === 3 ? 90 : 0;
+
+        const el = document.createElement("div");
+        el.className = "fx-card fx-faceup-fly";
+        el.innerHTML = renderCardBackHTML({ compact: targetRelPos !== 0 });
+        el.style.left = `${from.x}px`;
+        el.style.top = `${from.y}px`;
+        layer.appendChild(el);
+
+        const anim = el.animate(
+          [
+            { transform: "translate(-50%, -50%) scale(0.68) rotate(-12deg)", opacity: 0.9 },
+            {
+              transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(${targetRelPos === 0 ? 0.96 : 0.8}) rotate(${endRot}deg)`,
+              opacity: 1,
+            },
+          ],
+          { duration: flightMs, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" }
+        );
+        anim.onfinish = () => {
+          el.remove();
+          if (targetRelPos === 0 && myHandCards[cardIdx]) {
+            myHandCards[cardIdx].style.opacity = "";
+            myHandCards[cardIdx].classList.add("is-dealt");
+          }
+        };
+      }, t);
+    });
+
+    // Safety fallback: ensure all hand cards are visible after dealing finishes
+    const totalMs = order.length * stepMs + flightMs + 120;
+    setTimeout(() => {
+      myHandCards.forEach((el) => {
+        el.style.opacity = "";
+      });
+    }, totalMs);
+  }, startDelay);
+}
+
+/**
  * Purely visual Moroccan 12-draw ("Qer3a dial 12") on the felt table:
  * Deals cards face-up from the center deck directly in front of each player's seat
  * (South=0, East=1, North=2, West=3). No readable text — just flying cards & gold 12 highlights!

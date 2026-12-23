@@ -339,16 +339,17 @@ function renderWaitingRoom() {
       : "Qer3a dial 12 kat7ded l'fari9 o lwz3 mlli kaybda l'tar7. Ila knto 3 s7ab, t9dro tzido Bot f'blasa 4.";
   }
 
+  const myWaitTeam = appState.mySeat !== null ? teamOfSeat(appState.mySeat) : 0;
   const seatLabels = is1v1
     ? [
         { seat: 1, pos: "NORTH", team: "L3AB 2" },
         { seat: 0, pos: "SOUTH", team: "L3AB 1" },
       ]
     : [
-        { seat: 2, pos: "NORTH", team: "FRIQ A" },
-        { seat: 3, pos: "WEST", team: "FRIQ B" },
-        { seat: 1, pos: "EAST", team: "FRIQ B" },
-        { seat: 0, pos: "SOUTH", team: "FRIQ A" },
+        { seat: 2, pos: "NORTH", team: teamOfSeat(2) === myWaitTeam ? "HNA" : "HOMA" },
+        { seat: 3, pos: "WEST", team: teamOfSeat(3) === myWaitTeam ? "HNA" : "HOMA" },
+        { seat: 1, pos: "EAST", team: teamOfSeat(1) === myWaitTeam ? "HNA" : "HOMA" },
+        { seat: 0, pos: "SOUTH", team: teamOfSeat(0) === myWaitTeam ? "HNA" : "HOMA" },
       ];
 
   const grid = $("#seatDiagram");
@@ -776,8 +777,8 @@ function renderGameTable() {
 
     const myTeamIdx = teamOfSeat(southSeat);
     const oppTeamIdx = myTeamIdx === 0 ? 1 : 0;
-    const myTeamName = g.teams[myTeamIdx].name;
-    const oppTeamName = g.teams[oppTeamIdx].name;
+    const myTeamName = is1v1 ? g.teams[myTeamIdx].name : "HNA";
+    const oppTeamName = is1v1 ? g.teams[oppTeamIdx].name : "HOMA";
     const myCaptured = myTeamIdx === 0 ? ds.capturedA || [] : ds.capturedB || [];
     const oppCaptured = oppTeamIdx === 0 ? ds.capturedA || [] : ds.capturedB || [];
     const myCls = myTeamIdx === 0 ? "is-team-a" : "is-team-b";
@@ -1038,8 +1039,12 @@ function renderGameTable() {
   const overlay = $("#tableOverlay");
   if (g.phase === "GAME_OVER" && g.winnerTeam !== null) {
     appState.lastDealSummaryKey = null;
-    const winTeam = g.teams[g.winnerTeam];
-    const loseTeam = g.teams[g.winnerTeam === 0 ? 1 : 0];
+    const winTeamIdx = g.winnerTeam;
+    const loseTeamIdx = winTeamIdx === 0 ? 1 : 0;
+    const winTeam = g.teams[winTeamIdx];
+    const loseTeam = g.teams[loseTeamIdx];
+    const winLabel = is1v1 ? winTeam.name : winTeamIdx === myTeamIdx ? "HNA" : "HOMA";
+    const loseLabel = is1v1 ? loseTeam.name : loseTeamIdx === myTeamIdx ? "HNA" : "HOMA";
 
     const renderTeamFinalBreakdown = (team, isWinner) => {
       if (isWinner) {
@@ -1056,15 +1061,15 @@ function renderGameTable() {
     overlay.style.display = "flex";
     overlay.innerHTML = `
       <div class="modal-card is-win">
-        <h3>${winTeam.name} RBE7 L'TAR7!</h3>
+        <h3>${winLabel} RBE7 L'TAR7!</h3>
         <p class="modal-sub">DEFA3 KBIR + DEFA3 SGHIR</p>
         <div class="summary-grid">
           <div class="summary-row is-winner-row">
-            <span>${winTeam.name}</span>
+            <span>${winLabel}</span>
             <strong class="gameover-breakdown">${renderTeamFinalBreakdown(winTeam, true)}</strong>
           </div>
           <div class="summary-row">
-            <span>${loseTeam.name}</span>
+            <span>${loseLabel}</span>
             <strong class="gameover-breakdown">${renderTeamFinalBreakdown(loseTeam, false)}</strong>
           </div>
         </div>

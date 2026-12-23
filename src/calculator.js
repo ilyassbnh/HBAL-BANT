@@ -27,8 +27,8 @@ const ACTIONS = [
 export function initCalculator(rootEl) {
   let state = {
     teams: [
-      { name: "FRIQ A", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0 },
-      { name: "FRIQ B", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0 },
+      { name: "HNA", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0 },
+      { name: "HOMA", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0 },
     ],
     history: [],
     snapshots: [],
@@ -186,8 +186,8 @@ export function initCalculator(rootEl) {
     rootEl.querySelector("#calcReset")?.addEventListener("click", () => {
       state = {
         teams: [
-          { name: "FRIQ A", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0 },
-          { name: "FRIQ B", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0 },
+          { name: "HNA", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0 },
+          { name: "HOMA", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0 },
         ],
         history: [],
         snapshots: [],

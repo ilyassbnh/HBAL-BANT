@@ -359,8 +359,8 @@ export function createInitialGameState({
             { name: playerNames[1].toUpperCase(), bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0, captured: [] },
           ]
         : [
-            { name: "FRIQ A", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0, captured: [] },
-            { name: "FRIQ B", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0, captured: [] },
+            { name: "HNA", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0, captured: [] },
+            { name: "HOMA", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0, captured: [] },
           ],
     deck: [],
     table: [],

@@ -379,6 +379,8 @@ export function createInitialGameState({
     lastEvent: null,
     dealSummary: null,
     winnerTeam: null,
+    winReason: null,
+    winClass: null,
     history: [],
     actionSeq: 0,
   };
@@ -430,6 +432,8 @@ function awardPoints(state, teamIndex, { bount = 0, hbel = 0, reason, bonusType 
 
   if (hasWon(team)) {
     state.winnerTeam = teamIndex;
+    state.winReason = reason;
+    state.winClass = cls || "";
     state.phase = "GAME_OVER";
     pushHistory(state, `${team.name} RBE7 L'TAR7!`, "win");
   }
@@ -1014,6 +1018,8 @@ export function getPublicStateForSeat(state, viewerSeat) {
     lastEvent: state.lastEvent,
     dealSummary: state.dealSummary,
     winnerTeam: state.winnerTeam,
+    winReason: state.winReason,
+    winClass: state.winClass,
     history: state.history.slice(0, 40),
   };
 }

@@ -39,6 +39,8 @@ const appState = {
   cancelMaklaAnim: null,
   countingMountTimer: null,
   autoNextDealTimer: null,
+  lastGameOverKey: null,
+  gameOverTimer: null,
   speed: "normal",
   domKeys: {},
   tableSlots: new Array(10).fill(null),
@@ -104,12 +106,11 @@ function triggerEventSound(game) {
   if (latestSeq === appState.lastSoundSeq) return;
   appState.lastSoundSeq = latestSeq;
 
-  if (game.winnerTeam !== null) {
-    sound.playWin();
+  const ev = game.lastEvent;
+  if (!ev || ev.type !== "PLAY") {
+    if (game.winnerTeam !== null) sound.playWin();
     return;
   }
-  const ev = game.lastEvent;
-  if (!ev || ev.type !== "PLAY") return;
   const types = new Set((ev.events || []).map((e) => e.type));
   if (types.has("TWO_7BAL")) {
     sound.playTwoHbel();
@@ -727,6 +728,66 @@ function renderGameTable() {
 
   // Table felt cards (or visual 12-Draw in front of every player / Makla Counting Zones)
   const tableEl = $("#tableCards");
+  const shouldShowMaklaCounting =
+    (g.phase === "DEAL_SUMMARY" && g.dealSummary) ||
+    (g.phase === "GAME_OVER" && g.winClass === "makla" && g.dealSummary);
+
+  // Helper to show the Game Over modal (called after winning move / Makla counting finishes!)
+  const overlay = $("#tableOverlay");
+  const showGameOverModal = () => {
+    if (!appState.game || appState.game.phase !== "GAME_OVER" || appState.game.winnerTeam === null) return;
+    const gg = appState.game;
+    const winTeamIdx = gg.winnerTeam;
+    const loseTeamIdx = winTeamIdx === 0 ? 1 : 0;
+    const winTeam = gg.teams[winTeamIdx];
+    const loseTeam = gg.teams[loseTeamIdx];
+    const winLabel = is1v1 ? winTeam.name : winTeamIdx === myTeamIdx ? "HNA" : "HOMA";
+    const loseLabel = is1v1 ? loseTeam.name : loseTeamIdx === myTeamIdx ? "HNA" : "HOMA";
+
+    const renderTeamFinalBreakdown = (team, isWinner) => {
+      if (isWinner) {
+        return `<span class="go-chip">${ICONS.kbir} DEFA3 KBIR</span><span class="go-plus">+</span><span class="go-chip">${ICONS.sghir} DEFA3 SGHIR</span>`;
+      }
+      const parts = [];
+      if (team.defa3Kbir > 0) parts.push(`<span class="go-chip">${ICONS.kbir} DEFA3 KBIR</span>`);
+      if (team.defa3Sghir > 0) parts.push(`<span class="go-chip">${ICONS.sghir} DEFA3 SGHIR</span>`);
+      if (team.hbel > 0) parts.push(`<span class="go-chip">${ICONS.hbel} ${team.hbel} 7BEL</span>`);
+      if (team.bount > 0) parts.push(`<span class="go-chip">${ICONS.bount} ${team.bount} BOUNT</span>`);
+      return parts.length ? parts.join(`<span class="go-plus">·</span>`) : `<span class="go-chip">0</span>`;
+    };
+
+    const winHeadline = is1v1
+      ? `${winLabel} RBE7 L'TAR7!`
+      : winLabel === "HNA"
+      ? "HNA RBE7NA L'TAR7!"
+      : "HOMA REB7O L'TAR7!";
+
+    sound.playWin();
+    overlay.style.display = "flex";
+    overlay.innerHTML = `
+      <div class="modal-card is-win">
+        <h3>${winHeadline}</h3>
+        ${gg.winReason ? `<p class="modal-sub">${gg.winReason}</p>` : `<p class="modal-sub">DEFA3 KBIR + DEFA3 SGHIR</p>`}
+        <div class="summary-grid">
+          <div class="summary-row is-winner-row">
+            <span>${winLabel}</span>
+            <strong class="gameover-breakdown">${renderTeamFinalBreakdown(winTeam, true)}</strong>
+          </div>
+          <div class="summary-row">
+            <span>${loseLabel}</span>
+            <strong class="gameover-breakdown">${renderTeamFinalBreakdown(loseTeam, false)}</strong>
+          </div>
+        </div>
+        <div class="modal-actions">
+          ${appState.isHost ? `<button class="btn btn-primary" id="newMatchBtn">TAR7 JDID</button>` : `<span class="muted">TSENA SA7EB L'BIT YBDA TAR7 JDID...</span>`}
+          <button class="btn btn-ghost" id="leaveAfterWinBtn">BARAKA</button>
+        </div>
+      </div>
+    `;
+    $("#newMatchBtn")?.addEventListener("click", () => room.requestNewMatch());
+    $("#leaveAfterWinBtn")?.addEventListener("click", leaveRoom);
+  };
+
   if (g.phase === "DRAW_12" && g.draw12) {
     const d12 = g.draw12;
     const drawKey = `${d12.firstDealerName}-${d12.steps?.length || 0}`;
@@ -801,10 +862,11 @@ function renderGameTable() {
         cancelFn();
       });
     }
-  } else if (g.phase === "DEAL_SUMMARY" && g.dealSummary) {
+  } else if (shouldShowMaklaCounting) {
     appState.lastDraw12Key = null;
     const ds = g.dealSummary;
-    const summaryKey = `${ds.dealNumber}`;
+    const summaryKey = `${ds.dealNumber}-${g.phase}`;
+    const isWinningMakla = g.phase === "GAME_OVER";
     const nextDealerSeat = (ds.dealerSeat + 1) % g.playerCount;
     const nextDealerName = g.players[nextDealerSeat]?.name || "NEXT PLAYER";
     const nextDealerRelPos = getRelativePos(nextDealerSeat, southSeat, g.playerCount);
@@ -868,7 +930,13 @@ function renderGameTable() {
 
       const mountCountingBoard = () => {
         appState.countingMountTimer = null;
-        if (!appState.game || appState.game.phase !== "DEAL_SUMMARY") return;
+        if (
+          !appState.game ||
+          (appState.game.phase !== "DEAL_SUMMARY" &&
+            !(appState.game.phase === "GAME_OVER" && appState.game.winClass === "makla"))
+        ) {
+          return;
+        }
 
         tableEl.classList.add("is-counting");
         appState.domKeys["#tableCards"] = "__COUNTING__";
@@ -913,6 +981,15 @@ function renderGameTable() {
         };
         const enableNext = () => {
           if (skipBtn) skipBtn.style.display = "none";
+          if (isWinningMakla) {
+            if (!appState.gameOverTimer) {
+              appState.gameOverTimer = setTimeout(() => {
+                appState.gameOverTimer = null;
+                showGameOverModal();
+              }, 900);
+            }
+            return;
+          }
           if (nextBtn) {
             nextBtn.style.display = "inline-flex";
             nextBtn.disabled = false;
@@ -1076,59 +1153,45 @@ function renderGameTable() {
     setIfChanged("#gameHistoryList", histEl, histHTML);
   }
 
-  // Game Over Overlay (Winner: Defa3 Kbir + Defa3 Sghir; Loser: Defa3 + remaining stones & sticks)
-  const overlay = $("#tableOverlay");
+  // Game Over Overlay: wait for the winning move (hit, 9a3a, bonus, or Makla counting) to finish playing first!
   if (g.phase === "GAME_OVER" && g.winnerTeam !== null) {
-    appState.lastDealSummaryKey = null;
-    const winTeamIdx = g.winnerTeam;
-    const loseTeamIdx = winTeamIdx === 0 ? 1 : 0;
-    const winTeam = g.teams[winTeamIdx];
-    const loseTeam = g.teams[loseTeamIdx];
-    const winLabel = is1v1 ? winTeam.name : winTeamIdx === myTeamIdx ? "HNA" : "HOMA";
-    const loseLabel = is1v1 ? loseTeam.name : loseTeamIdx === myTeamIdx ? "HNA" : "HOMA";
-
-    const renderTeamFinalBreakdown = (team, isWinner) => {
-      if (isWinner) {
-        return `<span class="go-chip">${ICONS.kbir} DEFA3 KBIR</span><span class="go-plus">+</span><span class="go-chip">${ICONS.sghir} DEFA3 SGHIR</span>`;
+    const goKey = `${g.dealNumber}-${g.history?.[0]?.seq || 0}-${g.winnerTeam}`;
+    if (appState.lastGameOverKey !== goKey) {
+      appState.lastGameOverKey = goKey;
+      if (appState.gameOverTimer) {
+        clearTimeout(appState.gameOverTimer);
+        appState.gameOverTimer = null;
       }
-      const parts = [];
-      if (team.defa3Kbir > 0) parts.push(`<span class="go-chip">${ICONS.kbir} DEFA3 KBIR</span>`);
-      if (team.defa3Sghir > 0) parts.push(`<span class="go-chip">${ICONS.sghir} DEFA3 SGHIR</span>`);
-      if (team.hbel > 0) parts.push(`<span class="go-chip">${ICONS.hbel} ${team.hbel} 7BEL</span>`);
-      if (team.bount > 0) parts.push(`<span class="go-chip">${ICONS.bount} ${team.bount} BOUNT</span>`);
-      return parts.length ? parts.join(`<span class="go-plus">·</span>`) : `<span class="go-chip">0</span>`;
-    };
+      overlay.style.display = "none";
 
-    const winHeadline = is1v1
-      ? `${winLabel} RBE7 L'TAR7!`
-      : winLabel === "HNA"
-      ? "HNA RBE7NA L'TAR7!"
-      : "HOMA REB7O L'TAR7!";
-
-    overlay.style.display = "flex";
-    overlay.innerHTML = `
-      <div class="modal-card is-win">
-        <h3>${winHeadline}</h3>
-        <p class="modal-sub">DEFA3 KBIR + DEFA3 SGHIR</p>
-        <div class="summary-grid">
-          <div class="summary-row is-winner-row">
-            <span>${winLabel}</span>
-            <strong class="gameover-breakdown">${renderTeamFinalBreakdown(winTeam, true)}</strong>
-          </div>
-          <div class="summary-row">
-            <span>${loseLabel}</span>
-            <strong class="gameover-breakdown">${renderTeamFinalBreakdown(loseTeam, false)}</strong>
-          </div>
-        </div>
-        <div class="modal-actions">
-          ${appState.isHost ? `<button class="btn btn-primary" id="newMatchBtn">TAR7 JDID</button>` : `<span class="muted">TSENA SA7EB L'BIT YBDA TAR7 JDID...</span>`}
-          <button class="btn btn-ghost" id="leaveAfterWinBtn">BARAKA</button>
-        </div>
-      </div>
-    `;
-    $("#newMatchBtn")?.addEventListener("click", () => room.requestNewMatch());
-    $("#leaveAfterWinBtn")?.addEventListener("click", leaveRoom);
+      // If win came from Makla, mountCountingBoard's onComplete will trigger showGameOverModal()
+      if (!shouldShowMaklaCounting) {
+        const speedMult = appState.speed === "fast" ? 0.6 : 1;
+        const capEv = (g.lastEvent?.events || []).find((e) => e.type === "CAPTURE");
+        const capLen = capEv?.captured?.length || 0;
+        const leftoverEv = (g.lastEvent?.events || []).find((e) => e.type === "LEFTOVER_COLLECT");
+        let winDelayMs = 1550;
+        if (g.lastEvent?.type === "PLAY") {
+          const playDurMs = g.lastEvent.didCapture
+            ? 300 + Math.max(0, capLen - 1) * 260 + 280 + 360 + 80
+            : leftoverEv?.cards?.length
+            ? 1100
+            : 420;
+          const sweepExtra = leftoverEv?.cards?.length ? 1950 + leftoverEv.cards.length * 125 : 0;
+          winDelayMs = playDurMs + sweepExtra + 750;
+        }
+        appState.gameOverTimer = setTimeout(() => {
+          appState.gameOverTimer = null;
+          showGameOverModal();
+        }, Math.round(winDelayMs * speedMult));
+      }
+    }
   } else {
+    appState.lastGameOverKey = null;
+    if (appState.gameOverTimer) {
+      clearTimeout(appState.gameOverTimer);
+      appState.gameOverTimer = null;
+    }
     overlay.style.display = "none";
   }
 }
@@ -1151,6 +1214,10 @@ function updateTablePreviewOnly() {
 }
 
 function leaveRoom() {
+  if (appState.gameOverTimer) {
+    clearTimeout(appState.gameOverTimer);
+    appState.gameOverTimer = null;
+  }
   if (appState.countingMountTimer) {
     clearTimeout(appState.countingMountTimer);
     appState.countingMountTimer = null;
@@ -1177,6 +1244,7 @@ function leaveRoom() {
   appState.game = null;
   appState.lastDraw12Key = null;
   appState.lastDealSummaryKey = null;
+  appState.lastGameOverKey = null;
   appState.lastRoundKey = null;
   appState.domKeys = {};
   appState.seats = [null, null, null, null];

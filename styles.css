@@ -90,6 +90,38 @@ html, body {
   flex-wrap: wrap;
 }
 
+.lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(250, 246, 238, 0.08);
+  border: 1px solid rgba(250, 246, 238, 0.2);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.lang-opt {
+  border: none;
+  background: transparent;
+  color: rgba(250, 246, 238, 0.72);
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 4px 7px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.lang-opt:hover {
+  color: #fff;
+}
+
+.lang-opt.is-active {
+  background: var(--ivory);
+  color: var(--ink);
+}
+
 .game-nav-tools {
   display: inline-flex;
   gap: 6px;

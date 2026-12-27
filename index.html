@@ -6,206 +6,181 @@
   <title>حبال و بنط — 2V2 &amp; 1V1</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=Bricolage+Grotesque:wght@600;700;800&display=swap"
-    rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=Bricolage+Grotesque:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
 </head>
 <body>
-    <header class="topbar" dir="rtl">
-      <div class="brand">
-        <div class="brand-mark">حب</div>
-        <div class="brand-title">حبال و بنط</div>
+  <header class="topbar" dir="rtl" data-dir-sync>
+    <div class="brand">
+      <div class="brand-mark" data-i18n="brandMark">حب</div>
+      <div class="brand-title" data-i18n="brandTitle">حبال و بنط</div>
+    </div>
+    <nav class="topbar-nav">
+      <div class="lang-toggle" id="langToggle" dir="ltr" role="group" aria-label="Language">
+        <button type="button" class="lang-opt is-active" data-lang="ar">عربي</button>
+        <button type="button" class="lang-opt" data-lang="fr">FR</button>
+        <button type="button" class="lang-opt" data-lang="en">EN</button>
       </div>
-      <nav class="topbar-nav">
-        <button class="btn is-active" id="navPlayBtn">لعب</button>
-        <button class="btn" id="navCalcBtn">حساب</button>
-        <button class="btn btn-ghost" id="openRulesBtn">؟</button>
-        <span id="gameNavTools" class="game-nav-tools" style="display:none;">
-          <button class="btn btn-ghost" id="speedBtn">1X</button>
-          <button class="btn btn-ghost" id="muteBtn">صوت</button>
-          <button class="btn btn-ghost" id="toggleHistoryBtn">تاريخ</button>
-          <button class="btn btn-ghost" id="leaveGameBtn">بركة</button>
-        </span>
-      </nav>
-    </header>
+      <button class="btn is-active" id="navPlayBtn" data-i18n="navPlay">لعب</button>
+      <button class="btn" id="navCalcBtn" data-i18n="navCalc">حساب</button>
+      <button class="btn btn-ghost" id="openRulesBtn" data-i18n="navRules">؟</button>
+      <span id="gameNavTools" class="game-nav-tools" style="display:none;">
+        <button class="btn btn-ghost" id="speedBtn">1X</button>
+        <button class="btn btn-ghost" id="muteBtn" data-i18n="soundOn">صوت</button>
+        <button class="btn btn-ghost" id="toggleHistoryBtn" data-i18n="historyBtn">تاريخ</button>
+        <button class="btn btn-ghost" id="leaveGameBtn" data-i18n="barakaBtn">بركة</button>
+      </span>
+    </nav>
+  </header>
 
-    <div id="toastError" class="toast-error" dir="rtl"></div>
+  <div id="toastError" class="toast-error" dir="rtl" data-dir-sync></div>
 
-    <!-- LOBBY VIEW -->
-    <main id="lobbyView" class="center-stage">
-        <section class="lobby-card" dir="rtl">
-          <h1>حبال و بنط</h1>
-          <p class="lobby-sub">
-            لعبة مغربية 2v2 أولا 1v1 · 40 ورقة · روندا، ترينغا، ضربة، حبل، قاعة والبنكة تال 41.
-          </p>
+  <!-- LOBBY VIEW -->
+  <main id="lobbyView" class="center-stage">
+    <section class="lobby-card" dir="rtl" data-dir-sync>
+      <h1 data-i18n="lobbyTitle">حبال و بنط</h1>
+      <p class="lobby-sub" data-i18n="lobbySub">
+        لعبة مغربية 2v2 أولا 1v1 · 40 ورقة · روندا، ترينغا، ضربة، حبل، قاعة والبنكة تال 41.
+      </p>
 
-          <div class="lobby-top-row">
-            <div class="field-group">
-              <label for="playerNameInput">سميتك</label>
-              <input id="playerNameInput" class="field-input" type="text" maxlength="14" placeholder="مثلا: أمين" />
-            </div>
+      <div class="lobby-top-row">
+        <div class="field-group">
+          <label for="playerNameInput" data-i18n="yourName">سميتك</label>
+          <input id="playerNameInput" class="field-input" type="text" maxlength="14" placeholder="مثلا: أمين" data-i18n-placeholder="namePlaceholder" />
+        </div>
 
-                <div class="field-group">
-                  <label>النوع</label>
-                  <div class="format-toggle" id="formatToggle" dir="ltr">
-                    <button type="button" class="format-opt is-active" data-format="2v2">2V2</button>
-                    <button type="button" class="format-opt" data-format="1v1">1V1</button>
-                  </div>
-                </div>
-              </div>
-
-                <!-- SECTION 1: OFFLINE -->
-                <div class="lobby-section">
-                  <div class="lobby-section-head">
-                    <span class="lobby-section-title">أوفلاين</span>
-                    <span class="lobby-section-sub">لعب بوحدك مع البوتات</span>
-                  </div>
-                  <button class="btn btn-primary btn-solo" id="soloAiBtn">لعب بوحدك مع البوتات (2V2)</button>
-                </div>
-
-                <!-- SECTION 2: ONLINE -->
-                <div class="lobby-section">
-                  <div class="lobby-section-head">
-                    <span class="lobby-section-title">أونلاين</span>
-                    <span class="lobby-section-sub">مع صحابك فين ما كانو</span>
-                  </div>
-
-                      <!-- Online Create / Join -->
-
-                        <div class="lobby-split">
-                          <div class="lobby-action-box">
-                            <h2>حل طبلة</h2>
-                            <input id="hostCodeInput" class="field-input" type="text" maxlength="10"
-                              placeholder="سمية البيت (اختياري)" />
-                            <button class="btn btn-primary" id="createRoomBtn">صاوب بيت</button>
-                          </div>
-                          <div class="lobby-action-box">
-                            <h2>دخل لطبلة</h2>
-                            <input id="joinCodeInput" class="field-input" type="text" maxlength="10"
-                              placeholder="كود البيت" />
-                            <button class="btn btn-primary" id="joinRoomBtn">دخل</button>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div id="lobbyStatus" class="lobby-status"></div>
-        </section>
-    </main>
-
-    <!-- WAITING ROOM VIEW -->
-    <main id="waitingView" class="center-stage" style="display:none;">
-        <section class="lobby-card is-wide" dir="rtl">
-          <div class="wait-header">
-            <div class="room-code-box">
-              <span class="lobby-kicker" style="margin:0;">البيت</span>
-              <span id="waitRoomCode" class="room-code-val" dir="ltr">----</span>
-              <span id="waitFormatPill" class="mode-pill" dir="ltr">2V2</span>
-              <span id="waitModePill" class="mode-pill">أونلاين</span>
-            </div>
-            <div style="display:flex;gap:8px;align-items:center;">
-              <span id="waitCount" class="mode-pill">1 / 4 لاعبين</span>
-              <button class="btn btn-ghost" id="copyInviteBtn">نسخ الرابط</button>
-            </div>
+        <div class="field-group">
+          <label data-i18n="formatLabel">النوع</label>
+          <div class="format-toggle" id="formatToggle" dir="ltr">
+            <button type="button" class="format-opt is-active" data-format="2v2">2V2</button>
+            <button type="button" class="format-opt" data-format="1v1">1V1</button>
           </div>
+        </div>
+      </div>
 
-          <div class="wait-name-bar">
-            <label for="waitNameInput">سميتك</label>
-            <input id="waitNameInput" class="field-input" type="text" maxlength="14" placeholder="سميتك" />
-            <button class="btn btn-ghost" id="waitRenameBtn">بدل</button>
+      <!-- SECTION 1: OFFLINE -->
+      <div class="lobby-section">
+        <div class="lobby-section-head">
+          <span class="lobby-section-title" data-i18n="offlineTitle">أوفلاين</span>
+          <span class="lobby-section-sub" data-i18n="offlineSub">لعب بوحدك مع البوتات</span>
+        </div>
+        <button class="btn btn-primary btn-solo" id="soloAiBtn" data-i18n="solo2v2">لعب بوحدك مع البوتات (2V2)</button>
+      </div>
+
+      <!-- SECTION 2: ONLINE -->
+      <div class="lobby-section">
+        <div class="lobby-section-head">
+          <span class="lobby-section-title" data-i18n="onlineTitle">أونلاين</span>
+          <span class="lobby-section-sub" data-i18n="onlineSub">مع صحابك فين ما كانو</span>
+        </div>
+
+        <div class="lobby-split">
+          <div class="lobby-action-box">
+            <h2 data-i18n="createTable">حل طبلة</h2>
+            <input id="hostCodeInput" class="field-input" type="text" maxlength="10" placeholder="سمية البيت (اختياري)" data-i18n-placeholder="roomNamePlaceholder" />
+            <button class="btn btn-primary" id="createRoomBtn" data-i18n="createRoomBtn">صاوب بيت</button>
           </div>
-
-          <p id="waitSub" class="lobby-sub" style="margin-bottom:8px;">
-            حنا (لفوق ولتحت) ضد هوما (ليسر وليمن). برك على أي بلاصة خاوية باش تبدل بلاصتك.
-          </p>
-
-          <div id="seatDiagram" class="seat-diagram" dir="ltr"></div>
-
-          <div class="wait-footer">
-            <button class="btn btn-ghost" id="leaveWaitBtn">بركة</button>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button class="btn" id="fillAiBtn" style="display:none;">عمر بالبوتات</button>
-              <button class="btn btn-primary" id="startGameBtn" disabled>تسنى لاعبين...</button>
-            </div>
+          <div class="lobby-action-box">
+            <h2 data-i18n="joinTable">دخل لطبلة</h2>
+            <input id="joinCodeInput" class="field-input" type="text" maxlength="10" placeholder="كود البيت" data-i18n-placeholder="roomCodePlaceholder" />
+            <button class="btn btn-primary" id="joinRoomBtn" data-i18n="joinBtn">دخل</button>
           </div>
-        </section>
-    </main>
+        </div>
+      </div>
 
-    <!-- GAME TABLE VIEW -->
-      <main id="gameView" class="game-view" style="display:none;" dir="ltr">
-        <section class="table-arena">
-          <div id="seatNorth" class="seat-north"></div>
-          <div id="seatWest" class="seat-west"></div>
+      <div id="lobbyStatus" class="lobby-status"></div>
+    </section>
+  </main>
 
-          <div class="table-center">
-            <div class="table-meta">
-              <span id="metaDeal" class="meta-pill">1/3</span>
-              <span id="metaDealer" class="meta-pill">الوزاع</span>
-              <span id="metaTurn" class="meta-pill">دورك</span>
-            </div>
-            <div id="chainBadge" class="chain-badge"></div>
-            <div id="eventBanner" class="event-banner"></div>
-            <div id="tableCards" class="table-cards"></div>
-          </div>
+  <!-- WAITING ROOM VIEW -->
+  <main id="waitingView" class="center-stage" style="display:none;">
+    <section class="lobby-card is-wide" dir="rtl" data-dir-sync>
+      <div class="wait-header">
+        <div class="room-code-box">
+          <span class="lobby-kicker" style="margin:0;" data-i18n="roomLabel">البيت</span>
+          <span id="waitRoomCode" class="room-code-val" dir="ltr">----</span>
+          <span id="waitFormatPill" class="mode-pill" dir="ltr">2V2</span>
+          <span id="waitModePill" class="mode-pill" data-i18n="onlinePill">أونلاين</span>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span id="waitCount" class="mode-pill">1 / 4</span>
+          <button class="btn btn-ghost" id="copyInviteBtn" data-i18n="copyLink">نسخ الرابط</button>
+        </div>
+      </div>
 
-          <div id="seatEast" class="seat-east"></div>
+      <div class="wait-name-bar">
+        <label for="waitNameInput" data-i18n="yourName">سميتك</label>
+        <input id="waitNameInput" class="field-input" type="text" maxlength="14" placeholder="سميتك" data-i18n-placeholder="yourName" />
+        <button class="btn btn-ghost" id="waitRenameBtn" data-i18n="renameBtn">بدل</button>
+      </div>
 
-          <div class="seat-south">
-            <div id="seatSouthInfo"></div>
-            <div id="myHand" class="my-hand"></div>
-          </div>
-        </section>
-      </main>
+      <p id="waitSub" class="lobby-sub" style="margin-bottom:8px;"></p>
 
-      <!-- CALCULATOR VIEW -->
-      <main id="calculatorView" style="display:none;" dir="rtl"></main>
+      <div id="seatDiagram" class="seat-diagram" dir="ltr"></div>
 
-      <!-- GAME OVER OVERLAY -->
-      <div id="tableOverlay" class="table-overlay" dir="rtl"></div>
+      <div class="wait-footer">
+        <button class="btn btn-ghost" id="leaveWaitBtn" data-i18n="barakaBtn">بركة</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn" id="fillAiBtn" style="display:none;"></button>
+          <button class="btn btn-primary" id="startGameBtn" disabled data-i18n="waitingPlayers">تسنى لاعبين...</button>
+        </div>
+      </div>
+    </section>
+  </main>
 
-      <!-- HISTORY DRAWER -->
-        <aside id="historyDrawer" class="history-drawer" dir="rtl">
-          <div class="drawer-head">
-            <span>تاريخ البنكة والجولات</span>
-            <button class="btn btn-ghost" id="closeHistoryBtn">سد</button>
-          </div>
-          <div id="gameHistoryList" class="drawer-body"></div>
-        </aside>
+  <!-- GAME TABLE VIEW -->
+  <main id="gameView" class="game-view" style="display:none;" dir="ltr">
+    <section class="table-arena">
+      <div id="seatNorth" class="seat-north"></div>
+      <div id="seatWest" class="seat-west"></div>
 
-        <!-- RULES MODAL -->
-          <div id="rulesModal" class="modal-backdrop" dir="rtl">
-            <div class="modal-card is-wide">
-              <h2>قوانين حبال و بنط</h2>
-              <ul class="rules-list">
-                <li><strong>الجلسة (2v2 أولا 1v1):</strong> ف 2v2 صاحبك كيجلس قدامك (حنا ضد هوما). ف 1v1 كتلعب راس براس.
-                  قرعة ديال 12 كتحدد شكون يوزع الأول والفرق، والوزاع ديما كيلعب الأخير.</li>
-                <li><strong>التوزيع:</strong> 40 ورقة (1–7، 10، 11، 12). الطبلة كتبدا خاوية: ف <strong>2v2</strong> 3
-                  جولات وف <strong>1v1</strong> 5 جولات.</li>
-                <li><strong>الماكلة:</strong> لعب نفس الرقم باش تاكل الورقة وكل ما تابعها تصاعديا (7 → 10 → 11 → 12).
-                  الوزاع كيعطي ماكلتو لصاحبو.</li>
-                <li><strong>ضربة / حبل / 2 حبال:</strong> ورقة تحطات ← لي ضربها = <strong>ضربة (+1 بنط)</strong> ←
-                  الورقة الثالثة = <strong>حبل (+1 حبل)</strong> ← الورقة الرابعة = <strong>2 حبال (+2 حبل)</strong>. لي
-                  تضرب كيخسر الوراق والبنط، غير الأخير لي كيخلص!</li>
-                <li><strong>ميسا:</strong> خوي الطبلة كاملة = <strong>+1 بنط</strong> (من غير الورقة الأخيرة ف طرح
-                  القاعة).</li>
-                <li><strong>روندا و ترينغا:</strong> جوج بحال بحال = <strong>روندا (+1 بنط)</strong>؛ جوج روندات أولا 4
-                  = <strong>دوبل روندا (+2 بنط)</strong>؛ 3 = <strong>ترينغا (+1 حبل)</strong>. <em>ف أول جولة ف الطرح
-                    ما كيتحسبوش.</em> إلا كانت ترينغا كتخلص ف البلاصة؛ روندا كتسنى تال آخر جولة (ف التعادل لي دار ضربة
-                  كيدي كلشي).</li>
-                <li><strong>طرح القاعة (آخر ورقة):</strong> الوزاع كلا ب 12 = <strong>+1 حبل</strong>؛ كلا ب 1 =
-                  <strong>الخصم +1 حبل</strong>؛ ما كلاش = <strong>الخصم +1 حبل</strong> وآخر واحد كلا كيدي لي بقى ف
-                  الطبلة.</li>
-                <li><strong>حساب الماكلة:</strong> كل ورقة فوق 20 كتعطي <strong>+1 بنط</strong>.</li>
-                <li><strong>البنكة والربح:</strong> 5 بنط = 1 حبل · 4 حبل = دفعة صغير (20) · 4 حبل + 1 بنط = دفعة كبير
-                  (21). لي جمعهم بجوج (41) كيربح! ملي كيبقاو ≤ 3 بنط، روندا وترينغا وميسا كيتحبسو.</li>
-              </ul>
-              <div class="modal-actions">
-                <button class="btn btn-primary" id="closeRulesBtn">فهمت</button>
-              </div>
-            </div>
-          </div>
+      <div class="table-center">
+        <div class="table-meta">
+          <span id="metaDeal" class="meta-pill">1/3</span>
+          <span id="metaDealer" class="meta-pill"></span>
+          <span id="metaTurn" class="meta-pill"></span>
+        </div>
+        <div id="chainBadge" class="chain-badge"></div>
+        <div id="eventBanner" class="event-banner"></div>
+        <div id="tableCards" class="table-cards"></div>
+      </div>
 
-          <script type="module" src="./src/app.js"></script>
+      <div id="seatEast" class="seat-east"></div>
+
+      <div class="seat-south">
+        <div id="seatSouthInfo"></div>
+        <div id="myHand" class="my-hand"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- CALCULATOR VIEW -->
+  <main id="calculatorView" style="display:none;" dir="rtl" data-dir-sync></main>
+
+  <!-- GAME OVER OVERLAY -->
+  <div id="tableOverlay" class="table-overlay" dir="rtl" data-dir-sync></div>
+
+  <!-- HISTORY DRAWER -->
+  <aside id="historyDrawer" class="history-drawer" dir="rtl" data-dir-sync>
+    <div class="drawer-head">
+      <span data-i18n="historyTitle">تاريخ البنكة والجولات</span>
+      <button class="btn btn-ghost" id="closeHistoryBtn" data-i18n="closeBtn">سد</button>
+    </div>
+    <div id="gameHistoryList" class="drawer-body"></div>
+  </aside>
+
+  <!-- RULES MODAL -->
+  <div id="rulesModal" class="modal-backdrop" dir="rtl" data-dir-sync>
+    <div class="modal-card is-wide">
+      <h2 data-i18n="rulesTitle">قوانين حبال و بنط</h2>
+      <ul class="rules-list" data-i18n-html="rulesHtml"></ul>
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="closeRulesBtn" data-i18n="rulesGotIt">فهمت</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/app.js"></script>
 </body>
 </html>

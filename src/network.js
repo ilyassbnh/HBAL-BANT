@@ -12,6 +12,7 @@ import {
   getPublicStateForSeat,
 } from "./engine.js";
 import { AI_NAMES, chooseAiCard } from "./ai.js";
+import { t } from "./i18n.js";
 
 const PEER_PREFIX = "hbalbant-pro-";
 
@@ -111,16 +112,16 @@ export class RoomManager {
     }
 
     if (typeof window.Peer !== "function") {
-      this.cb.onError("مشكل ف الأنترنت (PeerJS). جرب الوضع المحلي أولا عاود الصفحة.");
+      this.cb.onError(t("errPeer"));
       return;
     }
 
-    this.cb.onStatus(`كيصاوب البيت ${this.roomCode}...`);
+    this.cb.onStatus(t("statusCreating", { code: this.roomCode }));
     const peerId = PEER_PREFIX + this.roomCode;
     this.peer = new window.Peer(peerId, { debug: 1 });
 
     this.peer.on("open", () => {
-      this.cb.onStatus(`البيت ${this.roomCode} واجد`);
+      this.cb.onStatus(t("statusReady", { code: this.roomCode }));
       this._emitLobby();
     });
 
@@ -161,7 +162,7 @@ export class RoomManager {
       if (msg.to && msg.to !== "HOST") return;
       this._handleHostMessage(msg);
     };
-    this.cb.onStatus(`البيت المحلي ${this.roomCode} واجد`);
+    this.cb.onStatus(t("statusLocalReady", { code: this.roomCode }));
     this._emitLobby();
   }
 
@@ -170,7 +171,7 @@ export class RoomManager {
     this.destroy();
     const code = (roomCode || "").trim().toUpperCase();
     if (code.length < 3) {
-      this.cb.onError("دخل كود البيت صحيح.");
+      this.cb.onError(t("errCode"));
       return;
     }
 
@@ -392,7 +393,7 @@ export class RoomManager {
   startGame() {
     if (!this.isHost) return;
     if (this.seats.some((s) => !s)) {
-      this.cb.onError(`خصك ${this.seats.length} لاعبين باش تبدا الطرح.`);
+      this.cb.onError(t("errNeedPlayers", { n: this.seats.length }));
       return;
     }
     this._startMatchWithDraw12();
@@ -435,7 +436,7 @@ export class RoomManager {
       let seatIdx = this.seats.findIndex((s) => s && s.clientId === msg.clientId);
       if (seatIdx === -1) {
         if (this.gameState) {
-          this._sendToGuest(msg.clientId, { type: "ERROR", message: "الطرح بدا ديجا." });
+          this._sendToGuest(msg.clientId, { type: "ERROR", message: t("errStarted") });
           return;
         }
         seatIdx = this.seats.findIndex((s) => s === null);
@@ -446,7 +447,7 @@ export class RoomManager {
         if (seatIdx === -1) {
           this._sendToGuest(msg.clientId, {
             type: "ERROR",
-            message: `البيت عامر (${this.seats.length}/${this.seats.length} لاعبين).`,
+            message: t("errFull", { n: this.seats.length }),
           });
           return;
         }

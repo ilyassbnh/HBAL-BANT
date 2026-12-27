@@ -5,6 +5,7 @@
 import { ICONS, renderCardHTML, renderCardBackHTML } from "./cards.js";
 import { teamOfSeat } from "./engine.js";
 import { sound } from "./audio.js";
+import { t } from "./i18n.js";
 
 const SEAT_SELECTORS = ["#seatSouthInfo", "#seatEast", "#seatNorth", "#seatWest"];
 
@@ -235,21 +236,21 @@ function triggerEventCallouts(events, actorName) {
   const types = new Set(events.map((e) => e.type));
 
   if (types.has("TWO_7BAL")) {
-    showCallout("2 حبال!", `${actorName} · +2 حبل`, "fire");
+    showCallout(t("callout2Hbel"), t("callout2HbelSub", { actor: actorName }), "fire");
   } else if (types.has("7BEL")) {
-    showCallout("حبل!", `${actorName} · +1 حبل`, "fire");
+    showCallout(t("calloutHbel"), t("calloutHbelSub", { actor: actorName }), "fire");
   } else if (types.has("9A3A_12")) {
-    showCallout("قاعة ب 12!", `${actorName} · +1 حبل`, "gold");
+    showCallout(t("calloutQaa12"), t("calloutHbelSub", { actor: actorName }), "gold");
   } else if (types.has("9A3A_1")) {
-    showCallout("قاعة ب 1!", `الخصم +1 حبل`, "danger");
+    showCallout(t("calloutQaa1"), t("calloutOppHbel"), "danger");
   } else if (types.has("NO_9A3A")) {
-    showCallout("ما كايناش قاعة!", `الخصم +1 حبل`, "danger");
+    showCallout(t("calloutNoQaa"), t("calloutOppHbel"), "danger");
   } else if (types.has("DERBA") && types.has("MISSA")) {
-    showCallout("ضربة + ميسا!", `${actorName} · +2 بنط`, "gold");
+    showCallout(t("calloutDerbaMissa"), t("calloutDerbaMissaSub", { actor: actorName }), "gold");
   } else if (types.has("DERBA")) {
-    showCallout("ضربة!", `${actorName} · +1 بنط`, "gold");
+    showCallout(t("calloutDerba"), t("calloutDerbaSub", { actor: actorName }), "gold");
   } else if (types.has("MISSA")) {
-    showCallout("ميسا!", `${actorName} خوى الطبلة · +1 بنط`, "emerald");
+    showCallout(t("calloutMissa"), t("calloutMissaSub", { actor: actorName }), "emerald");
   }
 }
 
@@ -274,7 +275,7 @@ export function animateLeftoverCollect({
   if (!cards.length) return;
   if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
     if (dropEvents.length) triggerEventCallouts(dropEvents, dropActorName);
-    showCallout("آخر ماكلة!", `${collectorName} جمع ${cards.length} وراق`, "emerald");
+    showCallout(t("calloutLastEat"), t("calloutLastEatSub", { actor: collectorName, n: cards.length }), "emerald");
     return;
   }
 
@@ -347,7 +348,7 @@ export function animateLeftoverCollect({
     const destEl = pileEl || document.querySelector(SEAT_SELECTORS[holderRelPos] || SEAT_SELECTORS[collectorRelPos]);
     const dest = getCenterRect(destEl);
 
-    showCallout("آخر ماكلة!", `${collectorName} جمع ${cards.length} وراق`, "emerald");
+    showCallout(t("calloutLastEat"), t("calloutLastEatSub", { actor: collectorName, n: cards.length }), "emerald");
     sound.playCollectCards();
 
     const gatherMs = Math.round(680 * speedMult);

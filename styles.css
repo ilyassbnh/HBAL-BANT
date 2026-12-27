@@ -23,8 +23,8 @@
   --indigo: #1e4b8f;
   --indigo-hover: #163a70;
 
-  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-display: "Bricolage Grotesque", "DM Sans", sans-serif;
+  --font-sans: "Cairo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Cairo", "Bricolage Grotesque", sans-serif;
 }
 
 * {
@@ -233,8 +233,7 @@ html, body {
   font-family: var(--font-sans);
   font-size: 0.9rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0;
 }
 
 .field-input:focus {
@@ -271,6 +270,57 @@ html, body {
   background: var(--indigo);
   border-color: var(--indigo);
   color: #fff;
+}
+
+.lobby-top-row {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 10px;
+  align-items: end;
+}
+
+.lobby-section {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 12px;
+  background: #f4ecde;
+  border: 1.5px solid var(--border);
+}
+
+.lobby-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.lobby-section-title {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.lobby-section-sub {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+/* Keep Arabic script letters connected cleanly */
+.btn,
+.lobby-card h1,
+.lobby-action-box h2,
+.mode-pill,
+.meta-pill,
+.chain-badge,
+.fx-callout-title,
+.fx-callout-sub,
+.seat-name,
+.seat-team-tag,
+.field-group label {
+  letter-spacing: 0;
 }
 
 .solo-cta-box {
@@ -1874,7 +1924,8 @@ button.lobby-seat.is-ai:hover { opacity: 0.85; }
   .lobby-card {
     padding: 18px 14px;
   }
-  .lobby-split {
+  .lobby-split,
+  .lobby-top-row {
     grid-template-columns: 1fr;
   }
   .seat-diagram {

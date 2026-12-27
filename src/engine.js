@@ -96,7 +96,7 @@ export function processBank(team, logFn) {
     team.hbel -= 4;
     team.bount -= 1;
     team.defa3Kbir = 1;
-    logFn(`${team.name}: DEFA3 KEBIR`, "kbir");
+    logFn(`${team.name}: دفعة كبير`, "kbir");
   }
 
   if (team.bount >= 5) {
@@ -112,7 +112,7 @@ export function processBank(team, logFn) {
     if (gainedHbel > 0) {
       team.bount -= gainedHbel * 5;
       team.hbel += gainedHbel;
-      logFn(`${team.name}: ${gainedHbel * 5} BOUNT -> ${gainedHbel} 7BEL`, "convert");
+      logFn(`${team.name}: ${gainedHbel * 5} بنط ← ${gainedHbel} حبل`, "convert");
     }
   }
 
@@ -120,30 +120,30 @@ export function processBank(team, logFn) {
     team.hbel -= 4;
     team.bount -= 1;
     team.defa3Kbir = 1;
-    logFn(`${team.name}: DEFA3 KEBIR`, "kbir");
+    logFn(`${team.name}: دفعة كبير`, "kbir");
   }
 
   if (team.defa3Sghir < 1 && team.hbel >= 4) {
     team.hbel -= 4;
     team.defa3Sghir = 1;
-    logFn(`${team.name}: DEFA3 SEGHIR`, "sghir");
+    logFn(`${team.name}: دفعة صغير`, "sghir");
   }
 
   if (team.defa3Sghir >= 1 && team.defa3Kbir < 1 && team.hbel >= 5) {
     team.hbel -= 1;
     team.bount += 5;
-    logFn(`${team.name}: 1 7BEL -> 5 BOUNT`, "convert");
+    logFn(`${team.name}: 1 حبل ← 5 بنط`, "convert");
     team.hbel -= 4;
     team.bount -= 1;
     team.defa3Kbir = 1;
-    logFn(`${team.name}: DEFA3 KEBIR`, "kbir");
+    logFn(`${team.name}: دفعة كبير`, "kbir");
   }
 
   if (team.bount >= 5) {
     const gainedHbel = Math.floor(team.bount / 5);
     team.bount = team.bount % 5;
     team.hbel += gainedHbel;
-    logFn(`${team.name}: ${gainedHbel * 5} BOUNT -> ${gainedHbel} 7BEL`, "convert");
+    logFn(`${team.name}: ${gainedHbel * 5} بنط ← ${gainedHbel} حبل`, "convert");
   }
 }
 
@@ -359,8 +359,8 @@ export function createInitialGameState({
             { name: playerNames[1].toUpperCase(), bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0, captured: [] },
           ]
         : [
-            { name: "HNA", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0, captured: [] },
-            { name: "HOMA", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0, captured: [] },
+            { name: "حنا", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0, captured: [] },
+            { name: "هوما", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0, captured: [] },
           ],
     deck: [],
     table: [],
@@ -435,7 +435,7 @@ function awardPoints(state, teamIndex, { bount = 0, hbel = 0, reason, bonusType 
     state.winReason = reason;
     state.winClass = cls || "";
     state.phase = "GAME_OVER";
-    pushHistory(state, `${team.name} RBE7 L'TAR7!`, "win");
+    pushHistory(state, `${team.name} ربحو الطرح!`, "win");
   }
   return true;
 }
@@ -460,7 +460,7 @@ export function startNewDeal(state) {
 
   pushHistory(
     state,
-    `TWZI3A ${state.dealNumber} BDAT — LWZ3: ${state.players[state.dealerSeat].name.toUpperCase()}`,
+    `توزيعة ${state.dealNumber} بدات — الوزاع: ${state.players[state.dealerSeat].name}`,
     "deal"
   );
 
@@ -492,7 +492,7 @@ function dealRound(state) {
   // First ever round of the match (Deal 1, Round 1): Rondas, Double Rondas & Tringas do NOT count!
   const isFirstEverRound = state.dealNumber === 1 && state.roundIndex === 0;
   if (isFirstEverRound) {
-    pushHistory(state, "AWEL JAWLA — RONDA O TRINGA MA KAYT7SBOUCH", "limit");
+    pushHistory(state, "أول جولة — روندا وترينغا ما كيتحسبوش", "limit");
   } else {
     // Auto-detect hand bonuses for all players
     for (let offset = 1; offset <= n; offset++) {
@@ -711,7 +711,7 @@ export function playCard(state, seat, cardId) {
           team: teamIdx,
           bount: 1,
           hbel: 0,
-          reason: `DERBA (${player.name.toUpperCase()} HIT ${card.rank}) +1 BOUNT`,
+          reason: `ضربة (${player.name} ضرب ${card.rank}) +1 بنط`,
           cls: "derba",
         },
       };
@@ -736,7 +736,7 @@ export function playCard(state, seat, cardId) {
       events.push({ type: "MISSA", seat, team: teamIdx });
       awardPoints(state, teamIdx, {
         bount: 1,
-        reason: `MISSA (${player.name.toUpperCase()} CLEARED TABLE) +1 BOUNT`,
+        reason: `ميسا (${player.name} خوى الطبلة) +1 بنط`,
         bonusType: "MISSA",
         cls: "missa",
       });
@@ -790,7 +790,7 @@ export function playCard(state, seat, cardId) {
           team: teamIdx,
           bount: 0,
           hbel: 1,
-          reason: `7BEL (${player.name.toUpperCase()} 3RD ${card.rank} IN A ROW) +1 7BEL`,
+          reason: `حبل (${player.name} · 3 ديال ${card.rank}) +1 حبل`,
           cls: "hbel",
         },
       };
@@ -801,7 +801,7 @@ export function playCard(state, seat, cardId) {
       events.push({ type: "TWO_7BAL", seat, team: teamIdx, rank: card.rank });
       awardPoints(state, teamIdx, {
         hbel: 2,
-        reason: `2 7BAL (${player.name.toUpperCase()} 4TH ${card.rank} IN A ROW) +2 7BEL`,
+        reason: `2 حبال (${player.name} · 4 ديال ${card.rank}) +2 حبل`,
         cls: "hbel",
       });
     }
@@ -872,7 +872,7 @@ function handleEndOfDeal(state, dealerSeat, lastCard, dealerCaptured, events) {
       events.push({ type: "9A3A_12", seat: dealerSeat, team: dealerTeam });
       awardPoints(state, dealerTeam, {
         hbel: 1,
-        reason: `9A3A B 12 (${state.players[dealerSeat].name.toUpperCase()}) +1 7BEL`,
+        reason: `قاعة ب 12 (${state.players[dealerSeat].name}) +1 حبل`,
         cls: "hbel",
       });
     } else if (lastCard.rank === 1) {
@@ -880,7 +880,7 @@ function handleEndOfDeal(state, dealerSeat, lastCard, dealerCaptured, events) {
       events.push({ type: "9A3A_1", seat: dealerSeat, team: oppTeam });
       awardPoints(state, oppTeam, {
         hbel: 1,
-        reason: `9A3A B 1 (${state.players[dealerSeat].name.toUpperCase()}) -> +1 7BEL TO ${state.teams[oppTeam].name}`,
+        reason: `قاعة ب 1 (${state.players[dealerSeat].name}) ← +1 حبل ل ${state.teams[oppTeam].name}`,
         cls: "hbel",
       });
     }
@@ -889,7 +889,7 @@ function handleEndOfDeal(state, dealerSeat, lastCard, dealerCaptured, events) {
     events.push({ type: "NO_9A3A", seat: dealerSeat, team: oppTeam });
     awardPoints(state, oppTeam, {
       hbel: 1,
-      reason: `NO 9A3A (${state.players[dealerSeat].name.toUpperCase()}) -> +1 7BEL TO ${state.teams[oppTeam].name}`,
+      reason: `ما كايناش قاعة (${state.players[dealerSeat].name}) ← +1 حبل ل ${state.teams[oppTeam].name}`,
       cls: "hbel",
     });
   }
@@ -931,7 +931,7 @@ function handleEndOfDeal(state, dealerSeat, lastCard, dealerCaptured, events) {
       maklaBounts = countA - 20;
       awardPoints(state, 0, {
         bount: maklaBounts,
-        reason: `MAKLA (${countA} CARDS) -> +${maklaBounts} BOUNT`,
+        reason: `ماكلة (${countA} ورقة) ← +${maklaBounts} بنط`,
         cls: "makla",
       });
     } else if (countB > 20) {
@@ -939,11 +939,11 @@ function handleEndOfDeal(state, dealerSeat, lastCard, dealerCaptured, events) {
       maklaBounts = countB - 20;
       awardPoints(state, 1, {
         bount: maklaBounts,
-        reason: `MAKLA (${countB} CARDS) -> +${maklaBounts} BOUNT`,
+        reason: `ماكلة (${countB} ورقة) ← +${maklaBounts} بنط`,
         cls: "makla",
       });
     } else {
-      pushHistory(state, `MAKLA TIED (20 - 20) — 0 BOUNT`, "makla");
+      pushHistory(state, `تعادل ف الماكلة (20 - 20) — 0 بنط`, "makla");
     }
   }
 

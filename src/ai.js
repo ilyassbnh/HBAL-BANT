@@ -3,7 +3,7 @@
 
 import { RANKS, RANK_INDEX, getCapturePreview, teamOfSeat } from "./engine.js";
 
-export const AI_NAMES = ["BOT SALMA", "BOT RACHID", "BOT TARIK", "BOT NADIA"];
+export const AI_NAMES = ["بوت سلمى", "بوت رشيد", "بوت طارق", "بوت نادية"];
 
 /**
  * Choose the best cardId from the AI player's hand using only publicState.

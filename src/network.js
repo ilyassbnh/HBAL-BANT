@@ -111,16 +111,16 @@ export class RoomManager {
     }
 
     if (typeof window.Peer !== "function") {
-      this.cb.onError("Mochkil f'internet (PeerJS). Jreb Local 4-Tabs awla 3awed l'page.");
+      this.cb.onError("مشكل ف الأنترنت (PeerJS). جرب الوضع المحلي أولا عاود الصفحة.");
       return;
     }
 
-    this.cb.onStatus(`KAYSAWEB L'BIT ${this.roomCode}...`);
+    this.cb.onStatus(`كيصاوب البيت ${this.roomCode}...`);
     const peerId = PEER_PREFIX + this.roomCode;
     this.peer = new window.Peer(peerId, { debug: 1 });
 
     this.peer.on("open", () => {
-      this.cb.onStatus(`L'BIT ${this.roomCode} WAJED`);
+      this.cb.onStatus(`البيت ${this.roomCode} واجد`);
       this._emitLobby();
     });
 
@@ -161,7 +161,7 @@ export class RoomManager {
       if (msg.to && msg.to !== "HOST") return;
       this._handleHostMessage(msg);
     };
-    this.cb.onStatus(`L'BIT LOCAL ${this.roomCode} WAJED`);
+    this.cb.onStatus(`البيت المحلي ${this.roomCode} واجد`);
     this._emitLobby();
   }
 
@@ -170,7 +170,7 @@ export class RoomManager {
     this.destroy();
     const code = (roomCode || "").trim().toUpperCase();
     if (code.length < 3) {
-      this.cb.onError("Dkhel code d'lbit s7i7.");
+      this.cb.onError("دخل كود البيت صحيح.");
       return;
     }
 
@@ -392,7 +392,7 @@ export class RoomManager {
   startGame() {
     if (!this.isHost) return;
     if (this.seats.some((s) => !s)) {
-      this.cb.onError(`Khassek ${this.seats.length} l3aba bash tbda l'tar7.`);
+      this.cb.onError(`خصك ${this.seats.length} لاعبين باش تبدا الطرح.`);
       return;
     }
     this._startMatchWithDraw12();
@@ -435,7 +435,7 @@ export class RoomManager {
       let seatIdx = this.seats.findIndex((s) => s && s.clientId === msg.clientId);
       if (seatIdx === -1) {
         if (this.gameState) {
-          this._sendToGuest(msg.clientId, { type: "ERROR", message: "L'tar7 bda deja." });
+          this._sendToGuest(msg.clientId, { type: "ERROR", message: "الطرح بدا ديجا." });
           return;
         }
         seatIdx = this.seats.findIndex((s) => s === null);
@@ -446,7 +446,7 @@ export class RoomManager {
         if (seatIdx === -1) {
           this._sendToGuest(msg.clientId, {
             type: "ERROR",
-            message: `L'bit 3amer (${this.seats.length}/${this.seats.length} l3aba).`,
+            message: `البيت عامر (${this.seats.length}/${this.seats.length} لاعبين).`,
           });
           return;
         }

@@ -235,21 +235,21 @@ function triggerEventCallouts(events, actorName) {
   const types = new Set(events.map((e) => e.type));
 
   if (types.has("TWO_7BAL")) {
-    showCallout("2 7BAL!", `${actorName} · +2 7BEL`, "fire");
+    showCallout("2 حبال!", `${actorName} · +2 حبل`, "fire");
   } else if (types.has("7BEL")) {
-    showCallout("7BEL!", `${actorName} · +1 7BEL`, "fire");
+    showCallout("حبل!", `${actorName} · +1 حبل`, "fire");
   } else if (types.has("9A3A_12")) {
-    showCallout("9A3A B 12!", `${actorName} · +1 7BEL`, "gold");
+    showCallout("قاعة ب 12!", `${actorName} · +1 حبل`, "gold");
   } else if (types.has("9A3A_1")) {
-    showCallout("9A3A B 1!", `L'KHASM +1 7BEL`, "danger");
+    showCallout("قاعة ب 1!", `الخصم +1 حبل`, "danger");
   } else if (types.has("NO_9A3A")) {
-    showCallout("MA KAYNACH 9A3A!", `L'KHASM +1 7BEL`, "danger");
+    showCallout("ما كايناش قاعة!", `الخصم +1 حبل`, "danger");
   } else if (types.has("DERBA") && types.has("MISSA")) {
-    showCallout("DERBA + MISSA!", `${actorName} · +2 BOUNT`, "gold");
+    showCallout("ضربة + ميسا!", `${actorName} · +2 بنط`, "gold");
   } else if (types.has("DERBA")) {
-    showCallout("DERBA!", `${actorName} · +1 BOUNT`, "gold");
+    showCallout("ضربة!", `${actorName} · +1 بنط`, "gold");
   } else if (types.has("MISSA")) {
-    showCallout("MISSA!", `${actorName} KHWA L'TABLA · +1 BOUNT`, "emerald");
+    showCallout("ميسا!", `${actorName} خوى الطبلة · +1 بنط`, "emerald");
   }
 }
 
@@ -274,7 +274,7 @@ export function animateLeftoverCollect({
   if (!cards.length) return;
   if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
     if (dropEvents.length) triggerEventCallouts(dropEvents, dropActorName);
-    showCallout("AKHER MAKLA!", `${collectorName} JME3 ${cards.length} WARA9AT`, "emerald");
+    showCallout("آخر ماكلة!", `${collectorName} جمع ${cards.length} وراق`, "emerald");
     return;
   }
 
@@ -347,7 +347,7 @@ export function animateLeftoverCollect({
     const destEl = pileEl || document.querySelector(SEAT_SELECTORS[holderRelPos] || SEAT_SELECTORS[collectorRelPos]);
     const dest = getCenterRect(destEl);
 
-    showCallout("AKHER MAKLA!", `${collectorName} JME3 ${cards.length} WARA9AT`, "emerald");
+    showCallout("آخر ماكلة!", `${collectorName} جمع ${cards.length} وراق`, "emerald");
     sound.playCollectCards();
 
     const gatherMs = Math.round(680 * speedMult);

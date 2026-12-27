@@ -1,4 +1,4 @@
-// Hbal o Bant Manual Score Calculator — Moroccan Darija
+// Hbal o Bant Manual Score Calculator — Moroccan Darija (Arabic script)
 import { ICONS } from "./cards.js";
 import {
   processBank,
@@ -9,26 +9,26 @@ import {
   isTeamInEndgameLimit,
 } from "./engine.js";
 
-const CALC_ENDGAME_DISABLED = new Set(["RONDA", "MISSA", "TRINGA"]);
+const CALC_ENDGAME_DISABLED = new Set(["روندا", "ميسا", "ترينغا"]);
 
 const ACTIONS = [
-  { label: "DERBA", bount: 1, hbel: 0, target: "self" },
-  { label: "MISSA", bount: 1, hbel: 0, target: "self" },
-  { label: "7BEL", bount: 0, hbel: 1, target: "self" },
-  { label: "2 7BAL", bount: 0, hbel: 2, target: "self" },
-  { label: "RONDA", bount: 1, hbel: 0, target: "self" },
-  { label: "TRINGA", bount: 0, hbel: 1, target: "self" },
-  { label: "9A3A B 12", bount: 0, hbel: 1, target: "self" },
-  { label: "9A3A B 1", bount: 0, hbel: 1, target: "other" },
-  { label: "MA KAYNACH 9A3A", bount: 0, hbel: 1, target: "other" },
-  { label: "MAKLA", type: "makla", target: "self" },
+  { label: "ضربة", bount: 1, hbel: 0, target: "self" },
+  { label: "ميسا", bount: 1, hbel: 0, target: "self" },
+  { label: "حبل", bount: 0, hbel: 1, target: "self" },
+  { label: "2 حبال", bount: 0, hbel: 2, target: "self" },
+  { label: "روندا", bount: 1, hbel: 0, target: "self" },
+  { label: "ترينغا", bount: 0, hbel: 1, target: "self" },
+  { label: "قاعة ب 12", bount: 0, hbel: 1, target: "self" },
+  { label: "قاعة ب 1", bount: 0, hbel: 1, target: "other" },
+  { label: "ما كايناش قاعة", bount: 0, hbel: 1, target: "other" },
+  { label: "ماكلة", type: "makla", target: "self" },
 ];
 
 export function initCalculator(rootEl) {
   let state = {
     teams: [
-      { name: "HNA", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0 },
-      { name: "HOMA", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0 },
+      { name: "حنا", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0 },
+      { name: "هوما", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0 },
     ],
     history: [],
     snapshots: [],
@@ -57,13 +57,13 @@ export function initCalculator(rootEl) {
     if (isActionDisabled(actor, action, gameOver)) return;
 
     if (action.type === "makla") {
-      const raw = prompt("DKHEL 3ADAD L'MAKLA (1 - 20 · KOL WARA9A = +1 BOUNT):");
+      const raw = prompt("دخل عدد الماكلة (1 - 20 · كل ورقة = +1 بنط):");
       if (raw === null) return;
       const count = Number(raw.trim());
       if (!Number.isInteger(count) || count <= 0 || count > 20) return;
       saveSnapshot();
       actor.bount += count;
-      addLog(`${actor.name}: MAKLA -> +${count} BOUNT`);
+      addLog(`${actor.name}: ماكلة ← +${count} بنط`);
       processBank(actor, addLog);
       render();
       return;
@@ -76,7 +76,7 @@ export function initCalculator(rootEl) {
     recipient.hbel += action.hbel || 0;
 
     if (action.target === "other") {
-      addLog(`${actor.name}: ${action.label} -> +1 7BEL L'${recipient.name}`);
+      addLog(`${actor.name}: ${action.label} ← +1 حبل ل ${recipient.name}`);
     } else {
       addLog(`${actor.name}: ${action.label}`);
     }
@@ -94,40 +94,40 @@ export function initCalculator(rootEl) {
     const diffHbel = Math.floor(absDiff / 5);
     const diffBount = absDiff % 5;
     const leaderText =
-      diff > 0 ? `${state.teams[0].name} RAYE7` : diff < 0 ? `${state.teams[1].name} RAYE7` : "M3ADLIN";
+      diff > 0 ? `${state.teams[0].name} رابح` : diff < 0 ? `${state.teams[1].name} رابح` : "معادلين";
     const closeTeams = !gameOver ? state.teams.filter(isTeamInEndgameLimit) : [];
 
     rootEl.innerHTML = `
       <div class="calc-wrap">
-        ${winner ? `<div class="banner-win">${winner.name} JME3 2 DEFA3AT F'L'BANKA O RBE7!</div>` : ""}
+        ${winner ? `<div class="banner-win">${winner.name} جمعو 2 دفعات ف البنكة وربحو!</div>` : ""}
         ${
           closeTeams.length
-            ? `<div class="banner-limit">L'7ADD KHDAM L'${closeTeams
-                .map((t) => `${t.name} (BA9I ${bountsToWin(t)})`)
-                .join(" · ")} — RONDA, MISSA O TRINGA M7BOUSIN</div>`
+            ? `<div class="banner-limit">الحد خدام ل ${closeTeams
+                .map((t) => `${t.name} (باقي ${bountsToWin(t)})`)
+                .join(" · ")} — روندا، ميسا وترينغا محبوسين</div>`
             : ""
         }
         <div class="calc-bar">
-          <h2>7SAB YADAWI</h2>
+          <h2>حساب يدوي</h2>
           <div class="calc-controls">
-            <button class="btn btn-ghost" id="calcUndo" ${state.snapshots.length === 0 ? "disabled" : ""}>RJE3</button>
-            <button class="btn btn-ghost" id="calcReset">3AWED</button>
+            <button class="btn btn-ghost" id="calcUndo" ${state.snapshots.length === 0 ? "disabled" : ""}>رجع</button>
+            <button class="btn btn-ghost" id="calcReset">عاود</button>
           </div>
         </div>
         <div class="calc-grid">
           <div class="calc-panel calc-team-a" id="calcTeam0"></div>
           <div class="calc-panel calc-diff">
-            <div class="diff-title">L'FAR9</div>
+            <div class="diff-title">الفرق</div>
             <div class="diff-pill">${leaderText}</div>
             <div class="calc-diff-nums">
-              <div class="stat-box">${ICONS.bount}<strong>${diffBount}</strong><span>BOUNT</span></div>
-              <div class="stat-box">${ICONS.hbel}<strong>${diffHbel}</strong><span>7BEL</span></div>
+              <div class="stat-box">${ICONS.bount}<strong>${diffBount}</strong><span>بنط</span></div>
+              <div class="stat-box">${ICONS.hbel}<strong>${diffHbel}</strong><span>حبل</span></div>
             </div>
           </div>
           <div class="calc-panel calc-team-b" id="calcTeam1"></div>
         </div>
         <div class="calc-panel calc-history">
-          <strong>TARIKH L'BANKA O L'JAWLAT</strong>
+          <strong>تاريخ البنكة والجولات</strong>
           <div class="calc-history-list">
             ${
               state.history.length
@@ -137,7 +137,7 @@ export function initCalculator(rootEl) {
                         `<div class="log-row log-${h.cls || "std"}"><span>${h.text}</span><span class="log-time">${h.time}</span></div>`
                     )
                     .join("")
-                : `<div class="muted">MA KAYN WALO DABA</div>`
+                : `<div class="muted">ما كاين والو دابا</div>`
             }
           </div>
         </div>
@@ -151,15 +151,15 @@ export function initCalculator(rootEl) {
       box.innerHTML = `
         <div class="calc-team-head">
           <span class="calc-team-name">${t.name}</span>
-          ${won ? `<span class="tag-win">RABE7</span>` : `<span class="tag-batches">${totalBatches(t)}/2 DEFA3AT</span>`}
+          ${won ? `<span class="tag-win">رابح</span>` : `<span class="tag-batches">${totalBatches(t)}/2 دفعات</span>`}
         </div>
         <div class="calc-pills">
-          <span class="bank-pill ${t.defa3Sghir ? "is-done" : ""}">${ICONS.sghir} SGHIR ${t.defa3Sghir}/1</span>
-          <span class="bank-pill ${t.defa3Kbir ? "is-done" : ""}">${ICONS.kbir} KBIR ${t.defa3Kbir}/1</span>
+          <span class="bank-pill ${t.defa3Sghir ? "is-done" : ""}">${ICONS.sghir} صغير ${t.defa3Sghir}/1</span>
+          <span class="bank-pill ${t.defa3Kbir ? "is-done" : ""}">${ICONS.kbir} كبير ${t.defa3Kbir}/1</span>
         </div>
         <div class="calc-stats">
-          <div class="stat-box">${ICONS.bount}<strong>${t.bount}</strong><span>BOUNT</span></div>
-          <div class="stat-box">${ICONS.hbel}<strong>${t.hbel}</strong><span>7BEL</span></div>
+          <div class="stat-box">${ICONS.bount}<strong>${t.bount}</strong><span>بنط</span></div>
+          <div class="stat-box">${ICONS.hbel}<strong>${t.hbel}</strong><span>حبل</span></div>
         </div>
         <div class="calc-actions" id="calcAct${idx}"></div>
       `;
@@ -186,8 +186,8 @@ export function initCalculator(rootEl) {
     rootEl.querySelector("#calcReset")?.addEventListener("click", () => {
       state = {
         teams: [
-          { name: "HNA", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0 },
-          { name: "HOMA", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0 },
+          { name: "حنا", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0 },
+          { name: "هوما", bount: 0, hbel: 0, defa3Sghir: 0, defa3Kbir: 0 },
         ],
         history: [],
         snapshots: [],

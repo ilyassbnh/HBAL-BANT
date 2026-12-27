@@ -16,6 +16,15 @@ import {
 
 const $ = (sel) => document.querySelector(sel);
 
+const BONUS_AR = {
+  RONDA: "روندا",
+  "DOUBLE RONDA": "دوبل روندا",
+  TRINGA: "ترينغا",
+};
+function formatBonusAr(label) {
+  return BONUS_AR[label] || label;
+}
+
 const appState = {
   view: "LOBBY", // LOBBY | WAITING | GAME | CALCULATOR
   mode: "online", // online | local
@@ -146,8 +155,8 @@ function triggerEventAnimation(prevGame, game, mySeat, prevCardRects = new Map()
       : 3;
     sound.playDealRound(cardsInRound);
     showCallout(
-      isLastRound ? "TAR7 L9A3A" : `JAWLA ${game.roundIndex + 1} MN ${totalRounds}`,
-      `${cardsInRound} WARA9AT · LWZ3: ${dealerName}`,
+      isLastRound ? "طرح القاعة" : `جولة ${game.roundIndex + 1} من ${totalRounds}`,
+      `${cardsInRound} وراق · الوزاع: ${dealerName}`,
       isLastRound ? "gold" : "emerald"
     );
     const dealerRelPos = getRelativePos(game.dealerSeat, mySeat, game.playerCount);
@@ -363,27 +372,27 @@ function renderWaitingRoom() {
   const filledCount = appState.seats.filter(Boolean).length;
   $("#waitRoomCode").textContent = appState.roomCode || "----";
   $("#waitFormatPill").textContent = is1v1 ? "1V1" : "2V2";
-  $("#waitModePill").textContent = appState.mode === "local" ? "LOCAL" : "ONLINE";
-  $("#waitCount").textContent = `${filledCount} / ${maxPlayers} L3ABA`;
+  $("#waitModePill").textContent = appState.mode === "local" ? "محلي" : "أونلاين";
+  $("#waitCount").textContent = `${filledCount} / ${maxPlayers} لاعبين`;
 
   const waitSub = $("#waitSub");
   if (waitSub) {
     waitSub.textContent = is1v1
-      ? "Tar7 1v1. Bark 3la blasa khawya bach tbdl blastek."
-      : "Qer3a dial 12 kat7ded l'fari9 o lwz3 mlli kaybda l'tar7. Ila knto 3 s7ab, t9dro tzido Bot f'blasa 4.";
+      ? "طرح 1v1. برك على بلاصة خاوية باش تبدل بلاصتك."
+      : "قرعة ديال 12 كتحدد الفريق والوزاع ملي كيبدا الطرح. إلا كنتو 3 صحاب، تقدرو تزيدو بوت ف البلاصة 4.";
   }
 
   const myWaitTeam = appState.mySeat !== null ? teamOfSeat(appState.mySeat) : 0;
   const seatLabels = is1v1
     ? [
-        { seat: 1, pos: "NORTH", team: "L3AB 2" },
-        { seat: 0, pos: "SOUTH", team: "L3AB 1" },
+        { seat: 1, pos: "NORTH", team: "لاعب 2" },
+        { seat: 0, pos: "SOUTH", team: "لاعب 1" },
       ]
     : [
-        { seat: 2, pos: "NORTH", team: teamOfSeat(2) === myWaitTeam ? "HNA" : "HOMA" },
-        { seat: 3, pos: "WEST", team: teamOfSeat(3) === myWaitTeam ? "HNA" : "HOMA" },
-        { seat: 1, pos: "EAST", team: teamOfSeat(1) === myWaitTeam ? "HNA" : "HOMA" },
-        { seat: 0, pos: "SOUTH", team: teamOfSeat(0) === myWaitTeam ? "HNA" : "HOMA" },
+        { seat: 2, pos: "NORTH", team: teamOfSeat(2) === myWaitTeam ? "حنا" : "هوما" },
+        { seat: 3, pos: "WEST", team: teamOfSeat(3) === myWaitTeam ? "حنا" : "هوما" },
+        { seat: 1, pos: "EAST", team: teamOfSeat(1) === myWaitTeam ? "حنا" : "هوما" },
+        { seat: 0, pos: "SOUTH", team: teamOfSeat(0) === myWaitTeam ? "حنا" : "هوما" },
       ];
 
   const grid = $("#seatDiagram");
@@ -398,35 +407,35 @@ function renderWaitingRoom() {
         if (canRemoveAi) {
           return `
             <button class="lobby-seat is-filled is-ai ${teamCls}" data-remove-ai="${seat}" data-pos="${pos.toLowerCase()}">
-              <span class="seat-team-tag">${team} · BLASA ${seat + 1}</span>
+              <span class="seat-team-tag">${team} · بلاصة ${seat + 1}</span>
               <strong class="seat-player-name">${occ.name}</strong>
-              <span class="seat-sub">BOT · BARK BACH T7EYDO</span>
+              <span class="seat-sub">بوت · برك باش تحيدو</span>
             </button>
           `;
         }
         return `
           <div class="lobby-seat is-filled ${occ.isAI ? "is-ai" : ""} ${teamCls} ${isMe ? "is-me" : ""}" data-pos="${pos.toLowerCase()}">
-            <span class="seat-team-tag">${team} · BLASA ${seat + 1}</span>
-            <strong class="seat-player-name">${occ.name}${isMe ? " (NTA)" : ""}</strong>
-            <span class="seat-sub">${occ.isHost ? "SA7EB L'BIT" : occ.isAI ? "BOT" : "WAJED"}</span>
+            <span class="seat-team-tag">${team} · بلاصة ${seat + 1}</span>
+            <strong class="seat-player-name">${occ.name}${isMe ? " (نتا)" : ""}</strong>
+            <span class="seat-sub">${occ.isHost ? "صاحب البيت" : occ.isAI ? "بوت" : "واجد"}</span>
           </div>
         `;
       }
       if (appState.isHost) {
         return `
           <div class="lobby-seat is-open ${teamCls}" data-seat="${seat}" data-pos="${pos.toLowerCase()}">
-            <span class="seat-team-tag">${team} · BLASA ${seat + 1}</span>
-            <strong class="seat-player-name">BLASA KHAWYA</strong>
-            <span class="seat-sub">BARK BACH TGLS HNA</span>
-            <button type="button" class="seat-add-bot-btn" data-add-ai="${seat}">+ ZID BOT</button>
+            <span class="seat-team-tag">${team} · بلاصة ${seat + 1}</span>
+            <strong class="seat-player-name">بلاصة خاوية</strong>
+            <span class="seat-sub">برك باش تجلس هنا</span>
+            <button type="button" class="seat-add-bot-btn" data-add-ai="${seat}">+ زيد بوت</button>
           </div>
         `;
       }
       return `
         <button class="lobby-seat is-open ${teamCls}" data-seat="${seat}" data-pos="${pos.toLowerCase()}">
-          <span class="seat-team-tag">${team} · BLASA ${seat + 1}</span>
-          <strong class="seat-player-name">BLASA KHAWYA</strong>
-          <span class="seat-sub">BARK BACH TGLS HNA</span>
+          <span class="seat-team-tag">${team} · بلاصة ${seat + 1}</span>
+          <strong class="seat-player-name">بلاصة خاوية</strong>
+          <span class="seat-sub">برك باش تجلس هنا</span>
         </button>
       `;
     })
@@ -455,7 +464,7 @@ function renderWaitingRoom() {
   if (appState.isHost && filledCount < maxPlayers) {
     fillBtn.style.display = "inline-flex";
     fillBtn.textContent =
-      !is1v1 && filledCount === 3 ? "ZID BOT (3 S7AB + 1 BOT)" : "3EMER B'BOTS";
+      !is1v1 && filledCount === 3 ? "زيد بوت (3 صحاب + 1 بوت)" : "عمر بالبوتات";
   } else {
     fillBtn.style.display = "none";
   }
@@ -471,10 +480,10 @@ function renderWaitingRoom() {
     startBtn.disabled = filledCount < maxPlayers;
     startBtn.textContent =
       filledCount < maxPlayers
-        ? `BA9I ${maxPlayers - filledCount} L3ABA...`
+        ? `باقي ${maxPlayers - filledCount} لاعبين...`
         : is1v1
-        ? "BDA L'TAR7 1V1"
-        : "BDA L'TAR7 2V2";
+        ? "بدا الطرح 1V1"
+        : "بدا الطرح 2V2";
   } else {
     startBtn.style.display = "none";
   }
@@ -504,14 +513,14 @@ function renderGameTable() {
     metaDealEl.style.display = "none";
   } else {
     metaDealEl.style.display = "inline-flex";
-    metaDealEl.textContent = isLastRound ? "TAR7 L9A3A" : `${g.roundIndex + 1}/${totalRounds}`;
+    metaDealEl.textContent = isLastRound ? "طرح القاعة" : `${g.roundIndex + 1}/${totalRounds}`;
   }
   const metaDealerEl = $("#metaDealer");
   if (metaDealerEl) metaDealerEl.style.display = "none";
 
   const metaTurnEl = $("#metaTurn");
   if (isMyTurn) {
-    metaTurnEl.textContent = "DOWREK";
+    metaTurnEl.textContent = "دورك";
     metaTurnEl.style.display = "inline-flex";
   } else {
     metaTurnEl.textContent = "";
@@ -522,7 +531,7 @@ function renderGameTable() {
   // Chain badge (compact)
   const chainEl = $("#chainBadge");
   if (g.chain && g.chain.count >= 2) {
-    chainEl.textContent = g.chain.count === 2 ? `DERBA ${g.chain.rank}` : `7BEL ${g.chain.rank}`;
+    chainEl.textContent = g.chain.count === 2 ? `ضربة ${g.chain.rank}` : `حبل ${g.chain.rank}`;
     chainEl.style.display = "inline-flex";
   } else {
     chainEl.style.display = "none";
@@ -571,14 +580,14 @@ function renderGameTable() {
   const renderTokenPileHTML = (team, label, teamCls, trayId, seedOffset) => {
     const hasBank = team.defa3Sghir > 0 || team.defa3Kbir > 0;
     return `
-      <div class="token-tray ${teamCls}" id="${trayId}" title="${label}: ${team.bount} Bount, ${team.hbel} 7bel">
-        ${team.endgameLimit ? `<div class="token-tray-head"><span class="hud-limit-tag">7ADD (${team.bountsToWin})</span></div>` : ""}
+      <div class="token-tray ${teamCls}" id="${trayId}" title="${label}: ${team.bount} بنط، ${team.hbel} حبل">
+        ${team.endgameLimit ? `<div class="token-tray-head"><span class="hud-limit-tag">حد (${team.bountsToWin})</span></div>` : ""}
         <div class="token-scatter">${renderMessyPieces(Math.min(8, team.bount), Math.min(6, team.hbel), seedOffset)}</div>
         ${
           hasBank
             ? `<div class="token-batches">
-                ${team.defa3Sghir ? `<span class="batch-chip">${ICONS.sghir} SGHIR</span>` : ""}
-                ${team.defa3Kbir ? `<span class="batch-chip">${ICONS.kbir} KBIR</span>` : ""}
+                ${team.defa3Sghir ? `<span class="batch-chip">${ICONS.sghir} صغير</span>` : ""}
+                ${team.defa3Kbir ? `<span class="batch-chip">${ICONS.kbir} كبير</span>` : ""}
               </div>`
             : ""
         }
@@ -680,7 +689,7 @@ function renderGameTable() {
               ${isDealer ? `<span class="dealer-chip">D</span>` : ""}
               ${isBankHolder ? `<span class="bank-holder-chip">B</span>` : ""}
             </div>
-            ${bonus ? `<div class="bonus-chip">${bonus.label}</div>` : ""}
+            ${bonus ? `<div class="bonus-chip">${formatBonusAr(bonus.label)}</div>` : ""}
           </div>
           <div class="seat-hand-row">
             <div class="other-hand is-fanned is-${orientation}">${backs}</div>
@@ -741,33 +750,33 @@ function renderGameTable() {
     const loseTeamIdx = winTeamIdx === 0 ? 1 : 0;
     const winTeam = gg.teams[winTeamIdx];
     const loseTeam = gg.teams[loseTeamIdx];
-    const winLabel = is1v1 ? winTeam.name : winTeamIdx === myTeamIdx ? "HNA" : "HOMA";
-    const loseLabel = is1v1 ? loseTeam.name : loseTeamIdx === myTeamIdx ? "HNA" : "HOMA";
+    const winLabel = is1v1 ? winTeam.name : winTeamIdx === myTeamIdx ? "حنا" : "هوما";
+    const loseLabel = is1v1 ? loseTeam.name : loseTeamIdx === myTeamIdx ? "حنا" : "هوما";
 
     const renderTeamFinalBreakdown = (team, isWinner) => {
       if (isWinner) {
-        return `<span class="go-chip">${ICONS.kbir} DEFA3 KBIR</span><span class="go-plus">+</span><span class="go-chip">${ICONS.sghir} DEFA3 SGHIR</span>`;
+        return `<span class="go-chip">${ICONS.kbir} دفعة كبير</span><span class="go-plus">+</span><span class="go-chip">${ICONS.sghir} دفعة صغير</span>`;
       }
       const parts = [];
-      if (team.defa3Kbir > 0) parts.push(`<span class="go-chip">${ICONS.kbir} DEFA3 KBIR</span>`);
-      if (team.defa3Sghir > 0) parts.push(`<span class="go-chip">${ICONS.sghir} DEFA3 SGHIR</span>`);
-      if (team.hbel > 0) parts.push(`<span class="go-chip">${ICONS.hbel} ${team.hbel} 7BEL</span>`);
-      if (team.bount > 0) parts.push(`<span class="go-chip">${ICONS.bount} ${team.bount} BOUNT</span>`);
+      if (team.defa3Kbir > 0) parts.push(`<span class="go-chip">${ICONS.kbir} دفعة كبير</span>`);
+      if (team.defa3Sghir > 0) parts.push(`<span class="go-chip">${ICONS.sghir} دفعة صغير</span>`);
+      if (team.hbel > 0) parts.push(`<span class="go-chip">${ICONS.hbel} ${team.hbel} حبل</span>`);
+      if (team.bount > 0) parts.push(`<span class="go-chip">${ICONS.bount} ${team.bount} بنط</span>`);
       return parts.length ? parts.join(`<span class="go-plus">·</span>`) : `<span class="go-chip">0</span>`;
     };
 
     const winHeadline = is1v1
-      ? `${winLabel} RBE7 L'TAR7!`
-      : winLabel === "HNA"
-      ? "HNA RBE7NA L'TAR7!"
-      : "HOMA REB7O L'TAR7!";
+      ? `${winLabel} ربح الطرح!`
+      : winLabel === "حنا"
+      ? "حنا ربحنا الطرح!"
+      : "هوما ربحو الطرح!";
 
     sound.playWin();
     overlay.style.display = "flex";
     overlay.innerHTML = `
       <div class="modal-card is-win">
         <h3>${winHeadline}</h3>
-        ${gg.winReason ? `<p class="modal-sub">${gg.winReason}</p>` : `<p class="modal-sub">DEFA3 KBIR + DEFA3 SGHIR</p>`}
+        ${gg.winReason ? `<p class="modal-sub">${gg.winReason}</p>` : `<p class="modal-sub">دفعة كبير + دفعة صغير</p>`}
         <div class="summary-grid">
           <div class="summary-row is-winner-row">
             <span>${winLabel}</span>
@@ -779,8 +788,8 @@ function renderGameTable() {
           </div>
         </div>
         <div class="modal-actions">
-          ${appState.isHost ? `<button class="btn btn-primary" id="newMatchBtn">TAR7 JDID</button>` : `<span class="muted">TSENA SA7EB L'BIT YBDA TAR7 JDID...</span>`}
-          <button class="btn btn-ghost" id="leaveAfterWinBtn">BARAKA</button>
+          ${appState.isHost ? `<button class="btn btn-primary" id="newMatchBtn">طرح جديد</button>` : `<span class="muted">تسنى صاحب البيت يبدا طرح جديد...</span>`}
+          <button class="btn btn-ghost" id="leaveAfterWinBtn">بركة</button>
         </div>
       </div>
     `;
@@ -823,7 +832,7 @@ function renderGameTable() {
           }
           <div class="draw12-center">
             <div class="draw12-deck" id="draw12Deck">${deckLayers}</div>
-            ${appState.isHost ? `<button class="btn btn-ghost draw12-skip" id="skipDraw12Btn">FAWT</button>` : ""}
+            ${appState.isHost ? `<button class="btn btn-ghost draw12-skip" id="skipDraw12Btn">فوت</button>` : ""}
           </div>
           ${
             is1v1
@@ -873,8 +882,8 @@ function renderGameTable() {
 
     const myTeamIdx = teamOfSeat(southSeat);
     const oppTeamIdx = myTeamIdx === 0 ? 1 : 0;
-    const myTeamName = is1v1 ? g.teams[myTeamIdx].name : "HNA";
-    const oppTeamName = is1v1 ? g.teams[oppTeamIdx].name : "HOMA";
+    const myTeamName = is1v1 ? g.teams[myTeamIdx].name : "حنا";
+    const oppTeamName = is1v1 ? g.teams[oppTeamIdx].name : "هوما";
     const myCaptured = myTeamIdx === 0 ? ds.capturedA || [] : ds.capturedB || [];
     const oppCaptured = oppTeamIdx === 0 ? ds.capturedA || [] : ds.capturedB || [];
     const myCls = myTeamIdx === 0 ? "is-team-a" : "is-team-b";
@@ -905,7 +914,11 @@ function renderGameTable() {
 
       const qaaLabel =
         ds.qaaResult === "NO 9A3A"
-          ? "MA KAYNACH 9A3A"
+          ? "ما كايناش قاعة"
+          : ds.qaaResult === "9A3A B 12"
+          ? "قاعة ب 12"
+          : ds.qaaResult === "9A3A B 1"
+          ? "قاعة ب 1"
           : ds.qaaResult === "NORMAL"
           ? ""
           : ds.qaaResult;
@@ -953,7 +966,7 @@ function renderGameTable() {
             <div class="felt-mid-strip">
               ${qaaLabel ? `<span class="felt-qaa-pill">${qaaLabel}</span>` : ""}
               <div class="felt-count-actions">
-                <button class="btn btn-ghost" id="skipCountBtn">FAWT</button>
+                <button class="btn btn-ghost" id="skipCountBtn">فوت</button>
                 <button class="btn btn-primary" id="nextDealBtn" style="display:none;"></button>
               </div>
             </div>
@@ -993,7 +1006,7 @@ function renderGameTable() {
           if (nextBtn) {
             nextBtn.style.display = "inline-flex";
             nextBtn.disabled = false;
-            nextBtn.textContent = `TWZI3A ${ds.dealNumber + 1}`;
+            nextBtn.textContent = `توزيعة ${ds.dealNumber + 1}`;
           }
           if (appState.isHost && !appState.autoNextDealTimer) {
             appState.autoNextDealTimer = setTimeout(() => {
@@ -1100,7 +1113,7 @@ function renderGameTable() {
         </div>
         ${
           myBonus
-            ? `<div class="bonus-chip">${myBonus.label}${myBonus.ranks ? ` (${myBonus.ranks.join("/")})` : ""}</div>`
+            ? `<div class="bonus-chip">${formatBonusAr(myBonus.label)}${myBonus.ranks ? ` (${myBonus.ranks.join("/")})` : ""}</div>`
             : ""
         }
       </div>
@@ -1149,7 +1162,7 @@ function renderGameTable() {
       ? g.history
           .map((h) => `<div class="log-row log-${h.cls || "std"}"><span>T${h.deal}·J${h.round} ${h.text}</span></div>`)
           .join("")
-      : `<div class="muted">MA KAYN WALO DABA</div>`;
+      : `<div class="muted">ما كاين والو دابا</div>`;
     setIfChanged("#gameHistoryList", histEl, histHTML);
   }
 
@@ -1306,8 +1319,8 @@ function init() {
     if (soloBtn) {
       soloBtn.textContent =
         appState.format === "1v1"
-          ? "L3EB BO7DEK DED BOT (1V1)"
-          : "L3EB BO7DEK M3A L'BOTS (2V2)";
+          ? "لعب بوحدك ضد بوت (1V1)"
+          : "لعب بوحدك مع البوتات (2V2)";
     }
   };
   document.querySelectorAll("#formatToggle .format-opt").forEach((btn) => {
@@ -1321,7 +1334,7 @@ function init() {
   // Solo vs AI
   $("#soloAiBtn").addEventListener("click", () => {
     sound.unlock();
-    const name = savePlayerName($("#playerNameInput").value) || "NTA";
+    const name = savePlayerName($("#playerNameInput").value) || "نتا";
     room.startSoloVsAI({ playerName: name, format: appState.format });
   });
 
@@ -1346,7 +1359,7 @@ function init() {
   // Create room (supports optional custom room name/code!)
   $("#createRoomBtn").addEventListener("click", () => {
     sound.unlock();
-    const name = savePlayerName($("#playerNameInput").value) || "L3AB 1";
+    const name = savePlayerName($("#playerNameInput").value) || "لاعب 1";
     const mode = $("#modeSelect").value;
     const rawCode = ($("#hostCodeInput").value || "").trim().replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
     room.createRoom({
@@ -1360,7 +1373,7 @@ function init() {
   // Join room
   $("#joinRoomBtn").addEventListener("click", () => {
     sound.unlock();
-    const name = savePlayerName($("#playerNameInput").value) || "L3AB";
+    const name = savePlayerName($("#playerNameInput").value) || "لاعب";
     const code = ($("#joinCodeInput").value || "").trim().replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
     const mode = $("#modeSelect").value;
     room.joinRoom({ roomCode: code, playerName: name, mode });
@@ -1374,9 +1387,9 @@ function init() {
     else url.searchParams.delete("mode");
     try {
       await navigator.clipboard.writeText(url.toString());
-      appState.statusMsg = "LIEN TNSAKH! SIFTTO L'S7ABEK";
+      appState.statusMsg = "الرابط تنسخ! صيفطو لصحابك";
     } catch {
-      appState.statusMsg = `CODE D'LBIT: ${appState.roomCode}`;
+      appState.statusMsg = `كود البيت: ${appState.roomCode}`;
     }
     renderStatus();
   });
@@ -1414,7 +1427,7 @@ function init() {
   // Sound toggle
   $("#muteBtn").addEventListener("click", () => {
     const muted = sound.toggleMute();
-    $("#muteBtn").textContent = muted ? "SAKT" : "SOWT";
+    $("#muteBtn").textContent = muted ? "ساكت" : "صوت";
   });
 
   // Speed toggle

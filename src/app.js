@@ -1281,18 +1281,13 @@ function init() {
     return clean;
   };
 
-  // Check URL params for invite link (?room=XXXX&mode=local)
+  // Check URL params for invite link (?room=XXXX)
   const params = new URLSearchParams(window.location.search);
   const urlRoom = params.get("room");
-  const urlMode = params.get("mode");
   if (urlRoom) {
     $("#joinCodeInput").value = urlRoom.toUpperCase();
     // Focus name input so invited friends can immediately enter their name
     setTimeout(() => $("#playerNameInput")?.focus(), 100);
-  }
-  if (urlMode === "local") {
-    appState.mode = "local";
-    $("#modeSelect").value = "local";
   }
 
   // Nav switcher
@@ -1303,11 +1298,6 @@ function init() {
   $("#navCalcBtn").addEventListener("click", () => {
     appState.view = "CALCULATOR";
     render();
-  });
-
-  // Mode selector
-  $("#modeSelect").addEventListener("change", (e) => {
-    appState.mode = e.target.value;
   });
 
   // Format selector (2v2 vs 1v1)
@@ -1360,11 +1350,10 @@ function init() {
   $("#createRoomBtn").addEventListener("click", () => {
     sound.unlock();
     const name = savePlayerName($("#playerNameInput").value) || "لاعب 1";
-    const mode = $("#modeSelect").value;
     const rawCode = ($("#hostCodeInput").value || "").trim().replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
     room.createRoom({
       playerName: name,
-      mode,
+      mode: "online",
       format: appState.format,
       customCode: rawCode.length >= 3 ? rawCode : null,
     });
@@ -1375,8 +1364,7 @@ function init() {
     sound.unlock();
     const name = savePlayerName($("#playerNameInput").value) || "لاعب";
     const code = ($("#joinCodeInput").value || "").trim().replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
-    const mode = $("#modeSelect").value;
-    room.joinRoom({ roomCode: code, playerName: name, mode });
+    room.joinRoom({ roomCode: code, playerName: name, mode: "online" });
   });
 
   // Waiting room controls

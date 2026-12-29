@@ -235,9 +235,15 @@ function triggerEventCallouts(events, actorName) {
   if (!events || !events.length) return;
   const types = new Set(events.map((e) => e.type));
 
-  if (types.has("TWO_7BAL")) {
+  if (types.has("TWO_7BAL") && types.has("MISSA")) {
+    showCallout(t("callout2Hbel"), t("callout2HbelSub", { actor: actorName }), "fire");
+    sound.playVoice("two_hbel_missa", getLang());
+  } else if (types.has("TWO_7BAL")) {
     showCallout(t("callout2Hbel"), t("callout2HbelSub", { actor: actorName }), "fire");
     sound.playVoice("two_hbel", getLang());
+  } else if (types.has("7BEL") && types.has("MISSA")) {
+    showCallout(t("calloutHbel"), t("calloutHbelSub", { actor: actorName }), "fire");
+    sound.playVoice("hbel_missa", getLang());
   } else if (types.has("7BEL")) {
     showCallout(t("calloutHbel"), t("calloutHbelSub", { actor: actorName }), "fire");
     sound.playVoice("hbel", getLang());
@@ -252,7 +258,7 @@ function triggerEventCallouts(events, actorName) {
     sound.playVoice("no_qaa", getLang());
   } else if (types.has("DERBA") && types.has("MISSA")) {
     showCallout(t("calloutDerbaMissa"), t("calloutDerbaMissaSub", { actor: actorName }), "gold");
-    sound.playVoice("derba", getLang());
+    sound.playVoice("derba_missa", getLang());
   } else if (types.has("DERBA")) {
     showCallout(t("calloutDerba"), t("calloutDerbaSub", { actor: actorName }), "gold");
     sound.playVoice("derba", getLang());

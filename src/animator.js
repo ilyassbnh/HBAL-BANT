@@ -5,7 +5,7 @@
 import { ICONS, renderCardHTML, renderCardBackHTML } from "./cards.js";
 import { teamOfSeat } from "./engine.js";
 import { sound } from "./audio.js";
-import { t } from "./i18n.js";
+import { t, getLang } from "./i18n.js";
 
 const SEAT_SELECTORS = ["#seatSouthInfo", "#seatEast", "#seatNorth", "#seatWest"];
 
@@ -237,20 +237,28 @@ function triggerEventCallouts(events, actorName) {
 
   if (types.has("TWO_7BAL")) {
     showCallout(t("callout2Hbel"), t("callout2HbelSub", { actor: actorName }), "fire");
+    sound.playVoice("two_hbel", getLang());
   } else if (types.has("7BEL")) {
     showCallout(t("calloutHbel"), t("calloutHbelSub", { actor: actorName }), "fire");
+    sound.playVoice("hbel", getLang());
   } else if (types.has("9A3A_12")) {
     showCallout(t("calloutQaa12"), t("calloutHbelSub", { actor: actorName }), "gold");
+    sound.playVoice("qaa12", getLang());
   } else if (types.has("9A3A_1")) {
     showCallout(t("calloutQaa1"), t("calloutOppHbel"), "danger");
+    sound.playVoice("qaa1", getLang());
   } else if (types.has("NO_9A3A")) {
     showCallout(t("calloutNoQaa"), t("calloutOppHbel"), "danger");
+    sound.playVoice("no_qaa", getLang());
   } else if (types.has("DERBA") && types.has("MISSA")) {
     showCallout(t("calloutDerbaMissa"), t("calloutDerbaMissaSub", { actor: actorName }), "gold");
+    sound.playVoice("derba", getLang());
   } else if (types.has("DERBA")) {
     showCallout(t("calloutDerba"), t("calloutDerbaSub", { actor: actorName }), "gold");
+    sound.playVoice("derba", getLang());
   } else if (types.has("MISSA")) {
     showCallout(t("calloutMissa"), t("calloutMissaSub", { actor: actorName }), "emerald");
+    sound.playVoice("missa", getLang());
   }
 }
 
@@ -350,6 +358,7 @@ export function animateLeftoverCollect({
 
     showCallout(t("calloutLastEat"), t("calloutLastEatSub", { actor: collectorName, n: cards.length }), "emerald");
     sound.playCollectCards();
+    sound.playVoice("last_eat", getLang());
 
     const gatherMs = Math.round(680 * speedMult);
     const holdMs = Math.round(320 * speedMult);

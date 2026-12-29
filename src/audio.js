@@ -7,6 +7,73 @@ class SoundEngine {
     this.ctx = null;
     this.muted = false;
     this.noiseBuf = null;
+    this.voiceCache = new Map();
+  }
+
+  // Play a generated spoken parole from ./assets/audio/<lang>_<key>.wav
+  // Falls back cleanly to ar_<key>.wav if a language-specific clip isn't present.
+  playVoice(key, lang = "ar", volume = 0.95) {
+    if (this.muted || typeof Audio === "undefined") return;
+    const prefix = lang === "fr" || lang === "en" ? lang : "ar";
+    const candidates = prefix === "ar" ? [`ar_${key}`] : [`${prefix}_${key}`, `ar_${key}`];
+
+    const tryPlay = (idx) => {
+      if (idx >= candidates.length) return;
+      const name = candidates[idx];
+      let audio = this.voiceCache.get(name);
+      if (audio === false) {
+        tryPlay(idx + 1);
+        return;
+      }
+      if (!audio) {
+        audio = new Audio(`./assets/audio/${name}.wav`);
+        audio.preload = "auto";
+        this.voiceCache.set(name, audio);
+      }
+      audio.volume = volume;
+      try {
+        audio.currentTime = 0;
+      } catch {}
+      const p = audio.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {
+          // Only mark missing if load actually failed
+          if (audio.networkState === 3) {
+            this.voiceCache.set(name, false);
+            tryPlay(idx + 1);
+          }
+        });
+      }
+    };
+    tryPlay(0);
+  }
+
+  preloadVoices(lang = "ar") {
+    if (typeof Audio === "undefined") return;
+    const keys = [
+      "derba",
+      "hbel",
+      "two_hbel",
+      "missa",
+      "qaa12",
+      "qaa1",
+      "no_qaa",
+      "last_eat",
+      "ronda",
+      "double_ronda",
+      "tringa",
+      "tar7_l9a3a",
+      "win",
+      "lose",
+    ];
+    for (const k of keys) {
+      const name = `ar_${k}`;
+      if (!this.voiceCache.has(name)) {
+        const a = new Audio(`./assets/audio/${name}.wav`);
+        a.preload = "auto";
+        this.voiceCache.set(name, a);
+      }
+    }
   }
 
   unlock() {

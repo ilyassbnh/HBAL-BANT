@@ -13,7 +13,7 @@ import {
   runMaklaCountAnimation,
   animateTokenTransfer,
 } from "./animator.js";
-import { t, setLang, formatBonus, formatQaa, applyStaticTranslations } from "./i18n.js";
+import { t, setLang, getLang, formatBonus, formatQaa, applyStaticTranslations } from "./i18n.js";
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -146,6 +146,15 @@ function triggerEventAnimation(prevGame, game, mySeat, prevCardRects = new Map()
       ? 4
       : 3;
     sound.playDealRound(cardsInRound);
+    if (isLastRound) {
+      sound.playVoice("tar7_l9a3a", getLang());
+    } else if (game.roundBonuses && game.roundBonuses.length) {
+      const hasTringa = game.roundBonuses.some((b) => b.type === "TRINGA");
+      const hasDouble = game.roundBonuses.some((b) => b.type === "DOUBLE_RONDA");
+      if (hasTringa) sound.playVoice("tringa", getLang());
+      else if (hasDouble) sound.playVoice("double_ronda", getLang());
+      else sound.playVoice("ronda", getLang());
+    }
     showCallout(
       isLastRound ? t("tar7L9a3a") : t("roundOf", { r: game.roundIndex + 1, t: totalRounds }),
       t("cardsDealer", { c: cardsInRound, dealer: dealerName }),
@@ -764,6 +773,7 @@ function renderGameTable() {
       : t("winThem");
 
     sound.playWin();
+    sound.playVoice(winTeamIdx === myTeamIdx ? "win" : "lose", getLang());
     overlay.style.display = "flex";
     overlay.innerHTML = `
       <div class="modal-card is-win">

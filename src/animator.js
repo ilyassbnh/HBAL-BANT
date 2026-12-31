@@ -542,10 +542,10 @@ export function runDraw12Animation({
   const orderedSlots = draw12?.orderedSlots || [];
 
   const relPosForOrigSlot = (origSlot) => {
-    const newSeat = orderedSlots.indexOf(origSlot);
-    const seat = newSeat !== -1 ? newSeat : origSlot;
-    if (playerCount === 2) return seat === (mySeat ?? 0) ? 0 : 2;
-    return (seat - (mySeat ?? 0) + 4) % 4;
+    // Players remain in their original lobby seats during DRAW_12,
+    // so cards fly directly to each player's current seat around the table!
+    if (playerCount === 2) return origSlot === (mySeat ?? 0) ? 0 : 2;
+    return (origSlot - (mySeat ?? 0) + 4) % 4;
   };
 
   const landCardOnSpot = (relPos, card, isTwelve, pickOrder, idx) => {

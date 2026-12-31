@@ -91,6 +91,7 @@ export class RoomManager {
     this.mySeat = null;
     this.format = "2v2";
     this.seats = [null, null, null, null];
+    this.pendingDraw12 = null;
     this.gameState = null;
   }
 
@@ -367,24 +368,14 @@ export class RoomManager {
     const initialNames = this.seats.map((s) => s?.name || "PLAYER");
     const draw12 = runDraw12({ players: initialNames, format: this.format, seed });
 
-    // Reorder seats so 1st & 2nd players who got 12 are Team A (seats 0 & 2) in 2v2
-    this.seats = draw12.orderedSlots.map((origIdx) => this.seats[origIdx]);
-    this.mySeat = this.seats.findIndex((s) => s && s.clientId === this.clientId);
-
-    // Notify connected guests of their new seat index after team draw
-    for (let seat = 0; seat < this.seats.length; seat++) {
-      const occ = this.seats[seat];
-      if (occ && !occ.isAI && occ.clientId !== this.clientId) {
-        this._sendToGuest(occ.clientId, { type: "SEAT_ASSIGNED", seat });
-      }
-    }
-
-    const orderedNames = this.seats.map((s) => s?.name || "PLAYER");
+    // Keep players in their ORIGINAL lobby seating during the 12-draw animation
+    // so teammates aren't already sitting across from each other before the draw reveals them!
+    this.pendingDraw12 = { draw12, seed };
     this.gameState = createInitialGameState({
-      players: orderedNames,
+      players: initialNames,
       format: this.format,
       seed,
-      startingDealer: draw12.startingDealer,
+      startingDealer: draw12.winners[0],
       draw12,
     });
     this._broadcastGameState();
@@ -401,6 +392,34 @@ export class RoomManager {
 
   requestFinishDraw12() {
     if (!this.isHost || !this.gameState || this.gameState.phase !== "DRAW_12") return;
+    const pending = this.pendingDraw12;
+    this.pendingDraw12 = null;
+
+    if (pending && pending.draw12) {
+      const { draw12, seed } = pending;
+      // NOW move the 1st & 2nd players who drew 12 across from each other as Team A (seats 0 & 2)
+      this.seats = draw12.orderedSlots.map((origIdx) => this.seats[origIdx]);
+      this.mySeat = this.seats.findIndex((s) => s && s.clientId === this.clientId);
+
+      for (let seat = 0; seat < this.seats.length; seat++) {
+        const occ = this.seats[seat];
+        if (occ && !occ.isAI && occ.clientId !== this.clientId) {
+          this._sendToGuest(occ.clientId, { type: "SEAT_ASSIGNED", seat });
+        }
+      }
+
+      const orderedNames = this.seats.map((s) => s?.name || "PLAYER");
+      this.gameState = createInitialGameState({
+        players: orderedNames,
+        format: this.format,
+        seed,
+        startingDealer: draw12.startingDealer,
+        draw12: null,
+      });
+      this._broadcastGameState();
+      return;
+    }
+
     if (finishDraw12(this.gameState)) {
       this._broadcastGameState();
     }
